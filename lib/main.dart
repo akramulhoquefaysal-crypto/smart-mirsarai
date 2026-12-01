@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 import 'admin.dart';
 import 'onboarding.dart';
 import 'brand_logo.dart';
-import 'directory.dart';
+import 'directory_page.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -86,60 +85,7 @@ class _HomeState extends State<Home> {
   late Set<String> saved=(widget.prefs.getStringList('saved')??[]).toSet();
   String t(String bn,String en)=>widget.english?en:bn;
   void toggle(Service s){setState((){if(!saved.add(s.en))saved.remove(s.en);});widget.prefs.setStringList('saved',saved.toList());}
-  void open(Service s){Navigator.push(context,MaterialPageRoute(builder:(context)=>Scaffold(
-    appBar:AppBar(title:Text(t(s.bn,s.en))),
-    body:ListView(padding:const EdgeInsets.all(24),children:[
-      Text('${(services.indexOf(s)+1).toString().padLeft(2,'0')} / DIRECTORY',style:GoogleFonts.manrope(fontSize:12,fontWeight:FontWeight.w700,color:Theme.of(context).colorScheme.primary)),
-      const SizedBox(height:24),
-      Text(t(s.bn,s.en),style:(widget.english?GoogleFonts.manrope():GoogleFonts.anekBangla()).copyWith(fontSize:32,fontWeight:FontWeight.w600)),
-      const SizedBox(height:12),
-      Text(t(s.description,'Verified local information for '+s.en+'.')),
-      const SizedBox(height:24),
-      FutureBuilder<List<Map<String,dynamic>>>(
-        future:DirectoryData.seed,
-        builder:(context,seedSnapshot){
-          if(!seedSnapshot.hasData && !seedSnapshot.hasError)return const Center(child:CircularProgressIndicator());
-          final local=DirectoryData.local(seedSnapshot.data??[],s.en);
-          Widget render(List<Map<String,dynamic>> rows,bool offline){
-            return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              if(offline)Padding(padding:const EdgeInsets.only(bottom:16),child:Text(t('সংরক্ষিত তথ্য • সর্বশেষ অবস্থা উৎস থেকে যাচাই করুন।','Offline directory • confirm current status with the source.'),style:Theme.of(context).textTheme.bodySmall)),
-              if(rows.isEmpty)Text(t('এখনো প্রকাশিত তথ্য নেই।','No published listings yet.')),
-              ...rows.map((data)=>Column(children:[
-                const Divider(height:1),
-                ListTile(contentPadding:EdgeInsets.zero,
-                  title:Text((data[widget.english?'titleEn':'titleBn']??'').toString()),
-                  subtitle:Text((data[widget.english?'descriptionEn':'descriptionBn']??'').toString(),maxLines:2,overflow:TextOverflow.ellipsis),
-                  trailing:const Icon(Icons.chevron_right),
-                  onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Scaffold(
-                    appBar:AppBar(title:Text(t(s.bn,s.en))),
-                    body:ListView(padding:const EdgeInsets.all(24),children:[
-                      Text((data[widget.english?'titleEn':'titleBn']??'').toString(),style:Theme.of(context).textTheme.headlineMedium),
-                      const SizedBox(height:16),
-                      SelectableText((data[widget.english?'descriptionEn':'descriptionBn']??'').toString()),
-                      const SizedBox(height:24),
-                      if(data['checkedOn']!=null)Text(t('তথ্য যাচাইয়ের তারিখ: ','Source review date: ')+data['checkedOn'].toString()),
-                      if((data['sourceUrl']??'').toString().isNotEmpty)...[Text(t('তথ্যসূত্র','Source')),SelectableText(data['sourceUrl'].toString())]
-                    ]),
-                  ))),
-                )
-              ]))
-            ]);
-          }
-          if(Firebase.apps.isEmpty)return render(local,true);
-          return StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(
-            stream:FirebaseFirestore.instance.collection('listings').where('category',isEqualTo:s.en).where('published',isEqualTo:true).snapshots(),
-            builder:(context,snapshot){
-              if(snapshot.hasError || !snapshot.hasData)return render(local,true);
-              final docs=snapshot.data!.docs;
-              if(docs.isEmpty && snapshot.data!.metadata.isFromCache)return render(local,true);
-              final rows=docs.map((d)=>d.data()).where(DirectoryData.visible).toList();
-              return render(rows,snapshot.data!.metadata.isFromCache);
-            },
-          );
-        },
-      )
-    ])
-  )));}
+  void open(Service s)=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>DirectoryPage(category:s.en,title:t(s.bn,s.en),description:t(s.description,'Local directory information for '+s.en+'.'),index:services.indexOf(s)+1,english:widget.english,prefs:widget.prefs)));
   @override Widget build(BuildContext context){
     final cs=Theme.of(context).colorScheme;
     final visible=services.where((s)=>(tab!=1||saved.contains(s.en))&&(s.bn.contains(query)||s.en.toLowerCase().contains(query.toLowerCase()))).toList();
