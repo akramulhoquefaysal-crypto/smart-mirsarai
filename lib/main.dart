@@ -1,4 +1,7 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'notifications.dart';
 import 'admin.dart';
 import 'onboarding.dart';
 import 'brand_logo.dart';
@@ -80,6 +83,9 @@ class Home extends StatefulWidget {
   @override State<Home> createState()=>_HomeState();
 }
 class _HomeState extends State<Home> {
+  StreamSubscription<RemoteMessage>? notificationSubscription;
+  @override void initState(){super.initState();notificationSubscription=listenForPublicUpdates(widget.prefs,(message){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(message)));});}
+  @override void dispose(){notificationSubscription?.cancel();super.dispose();}
   int tab=0;
   String query='';
   late Set<String> saved=(widget.prefs.getStringList('saved')??[]).toSet();
@@ -95,6 +101,10 @@ class _HomeState extends State<Home> {
         Text(t('সেটিংস','Settings'),style:Theme.of(context).textTheme.headlineMedium),
         SwitchListTile(title:Text(t('ইংরেজি ভাষা','English')),value:widget.english,onChanged:(_)=>widget.onLanguage()),
         SwitchListTile(title:Text(t('ডার্ক মোড','Dark mode')),value:widget.dark,onChanged:(_)=>widget.onTheme()),
+        NotificationSetting(prefs:widget.prefs,english:widget.english),
+        ListTile(leading:const Icon(Icons.privacy_tip_outlined),title:Text(t('গোপনীয়তা ও তথ্য','Privacy & information')),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Scaffold(appBar:AppBar(title:Text(t('গোপনীয়তা','Privacy'))),body:ListView(padding:const EdgeInsets.all(24),children:[
+          Text(t('সাধারণ তথ্য দেখতে অ্যাকাউন্ট লাগে না। ভাষা, থিম ও সংরক্ষিত সেবা ফোনে থাকে। ঐচ্ছিক নোটিফিকেশন চালু করলে Firebase Cloud Messaging ডিভাইসের একটি নিবন্ধন টোকেন ব্যবহার করে। ব্যক্তিগত রক্তদাতা বা রোগীর তথ্য প্রকাশ করা হয় না। তথ্যসূত্রের বর্তমান অবস্থা যাচাই করুন।','No account is required to browse. Language, theme and saved categories are stored on your device. Optional notifications use a Firebase Cloud Messaging registration token. Private donor or patient data is not published. Confirm current information with its source.'))
+        ]))))),
         const ListTile(title:Text('Smart Mirsarai'),subtitle:Text('1.0.0 • Preview')),
         if(Firebase.apps.isNotEmpty) ListTile(leading:const Icon(Icons.admin_panel_settings_outlined),title:Text(t('অ্যাডমিন প্যানেল','Admin dashboard')),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>AdminPage(categories:services.map((s)=>s.en).toList()))))
       ]):CustomScrollView(slivers:[
