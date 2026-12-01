@@ -6,6 +6,7 @@ on:
     paths:
       - 'lib/**'
       - 'pubspec.yaml'
+      - 'assets/**'
       - '.github/workflows/build.yml'
 permissions:
   contents: read
@@ -29,6 +30,36 @@ jobs:
           p = Path('android/app/src/main/AndroidManifest.xml')
           s = p.read_text().replace('<application', '<uses-permission android:name="android.permission.INTERNET" />\n    <application', 1).replace('android:label="app"', 'android:label="Smart Mirsarai"')
           p.write_text(s)
+          PY
+      - name: Generate launcher and native splash assets
+        run: |
+          python3 -m pip install Pillow
+          python3 - <<'PY'
+          import base64, io
+          from pathlib import Path
+          from PIL import Image
+          source = Image.open(io.BytesIO(base64.b64decode(Path('assets/logo.webp.b64').read_text()))).convert('RGB')
+          color = source.getpixel((0,0))
+          side = max(source.size)
+          canvas = Image.new('RGB',(side,side),color)
+          canvas.paste(source,((side-source.width)//2,(side-source.height)//2))
+          res = Path('android/app/src/main/res')
+          for density,size in [('mdpi',48),('hdpi',72),('xhdpi',96),('xxhdpi',144),('xxxhdpi',192)]:
+              p=res/('mipmap-'+density)
+              p.mkdir(parents=True,exist_ok=True)
+              canvas.resize((size,size),Image.Resampling.LANCZOS).save(p/'ic_launcher.png')
+          p=res/'drawable-nodpi'
+          p.mkdir(exist_ok=True)
+          canvas.resize((288,288),Image.Resampling.LANCZOS).save(p/'smart_splash.png')
+          hexcolor='#%02X%02X%02X'%color
+          for directory in ('drawable','drawable-v21'):
+              p=res/directory
+              p.mkdir(exist_ok=True)
+              (p/'launch_background.xml').write_text('<layer-list xmlns:android="http://schemas.android.com/apk/res/android"><item android:drawable="'+hexcolor+'"/><item android:gravity="center"><bitmap android:gravity="center" android:src="@drawable/smart_splash"/></item></layer-list>')
+          for directory in ('values-v31','values-night-v31'):
+              p=res/directory
+              p.mkdir(exist_ok=True)
+              (p/'styles.xml').write_text('<resources><style name="LaunchTheme" parent="android:style/Theme.Material.Light.NoActionBar"><item name="android:windowSplashScreenBackground">'+hexcolor+'</item><item name="android:windowSplashScreenAnimatedIcon">@drawable/smart_splash</item><item name="android:windowBackground">@drawable/launch_background</item></style></resources>')
           PY
       - name: Restore dependencies
         run: flutter pub get
