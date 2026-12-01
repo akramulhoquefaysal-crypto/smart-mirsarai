@@ -69,10 +69,11 @@ jobs:
           p.mkdir(exist_ok=True)
           canvas.resize((288,288),Image.Resampling.LANCZOS).save(p/'smart_splash.png')
           hexcolor='#%02X%02X%02X'%color
+          (res/'values'/'smart_colors.xml').write_text('<resources><color name="smart_splash_background">'+hexcolor+'</color></resources>')
           for directory in ('drawable','drawable-v21'):
               p=res/directory
               p.mkdir(exist_ok=True)
-              (p/'launch_background.xml').write_text('<layer-list xmlns:android="http://schemas.android.com/apk/res/android"><item android:drawable="'+hexcolor+'"/><item android:gravity="center"><bitmap android:gravity="center" android:src="@drawable/smart_splash"/></item></layer-list>')
+              (p/'launch_background.xml').write_text('<layer-list xmlns:android="http://schemas.android.com/apk/res/android"><item android:drawable="@color/smart_splash_background"/><item android:gravity="center"><bitmap android:gravity="center" android:src="@drawable/smart_splash"/></item></layer-list>')
           for directory in ('values-v31','values-night-v31'):
               p=res/directory
               p.mkdir(exist_ok=True)
