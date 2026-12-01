@@ -1,9 +1,24 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function admin() { return request.auth != null && request.auth.token.admin == true; }
+    function validListing() {
+      return request.resource.data.keys().hasOnly(['category','published','titleBn','titleEn','descriptionBn','descriptionEn','sourceUrl','updatedAt'])
+        && request.resource.data.category in ['Jobs','Economic zone','Healthcare','Emergency','Blood donation','Education','Agriculture','Contacts','Public services','Tourism']
+        && request.resource.data.published is bool
+        && request.resource.data.titleBn is string
+        && request.resource.data.titleBn.size() > 0
+        && request.resource.data.titleBn.size() <= 200
+        && request.resource.data.titleEn is string
+        && request.resource.data.descriptionBn is string
+        && request.resource.data.descriptionEn is string
+        && request.resource.data.sourceUrl is string
+        && request.resource.data.updatedAt is timestamp;
+    }
     match /listings/{id} {
-      allow read: if resource.data.published == true;
-      allow write: if false;
+      allow read: if admin() || resource.data.published == true;
+      allow create, update: if admin() && validListing();
+      allow delete: if admin();
     }
   }
 }
