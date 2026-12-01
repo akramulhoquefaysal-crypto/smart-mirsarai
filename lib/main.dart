@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'admin.dart';
 import 'onboarding.dart';
+import 'brand_logo.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -126,7 +127,7 @@ class _HomeState extends State<Home> {
     final cs=Theme.of(context).colorScheme;
     final visible=services.where((s)=>(tab!=1||saved.contains(s.en))&&(s.bn.contains(query)||s.en.toLowerCase().contains(query.toLowerCase()))).toList();
     return Scaffold(
-      appBar:AppBar(title:Text(Brand.name,style:GoogleFonts.manrope(fontWeight:FontWeight.w700,fontSize:22,letterSpacing:-1)),actions:[IconButton(tooltip:t('ভাষা','Language'),onPressed:widget.onLanguage,icon:const Icon(Icons.translate)),IconButton(tooltip:t('থিম','Theme'),onPressed:widget.onTheme,icon:Icon(widget.dark?Icons.light_mode_outlined:Icons.dark_mode_outlined))]),
+      appBar:AppBar(title:Row(children:[const BrandLogo(size:38),const SizedBox(width:10),Flexible(child:Text(Brand.name,overflow:TextOverflow.ellipsis,style:GoogleFonts.manrope(fontWeight:FontWeight.w700,fontSize:20,letterSpacing:-1)))]),actions:[IconButton(tooltip:t('ভাষা','Language'),onPressed:widget.onLanguage,icon:const Icon(Icons.translate)),IconButton(tooltip:t('থিম','Theme'),onPressed:widget.onTheme,icon:Icon(widget.dark?Icons.light_mode_outlined:Icons.dark_mode_outlined))]),
       body:SafeArea(child:tab==2?ListView(padding:const EdgeInsets.all(20),children:[
         Text(t('সেটিংস','Settings'),style:Theme.of(context).textTheme.headlineMedium),
         SwitchListTile(title:Text(t('ইংরেজি ভাষা','English')),value:widget.english,onChanged:(_)=>widget.onLanguage()),
