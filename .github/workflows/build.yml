@@ -7,12 +7,17 @@ on:
       - 'lib/**'
       - 'pubspec.yaml'
       - 'assets/**'
+      - 'data/**'
+      - 'test/**'
+      - 'scripts/**'
+      - 'firestore.rules'
       - '.github/workflows/build.yml'
 permissions:
   contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -23,13 +28,25 @@ jobs:
         with:
           channel: stable
       - name: Generate Android scaffold
+        env:
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
         run: |
           flutter create --platforms=android --org com.smartmirsarai --project-name app --no-pub .
           python3 - <<'PY'
+          import os
           from pathlib import Path
+          from xml.etree.ElementTree import Element, SubElement, ElementTree
           p = Path('android/app/src/main/AndroidManifest.xml')
           s = p.read_text().replace('<application', '<uses-permission android:name="android.permission.INTERNET" />\n    <application', 1).replace('android:label="app"', 'android:label="Smart Mirsarai"')
+          s = s.replace('<application', '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application', 1)
+          s = s.replace('<activity', '<meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />\n        <activity', 1)
           p.write_text(s)
+          key = os.environ.get('FIREBASE_API_KEY','')
+          if key:
+              res = Element('resources')
+              for name,value in {'google_app_id':'1:367750935783:android:bbaa90e11bc3b3ffd6de42','gcm_defaultSenderId':'367750935783','google_api_key':key,'project_id':'smart-mirsarai','google_storage_bucket':'smart-mirsarai.firebasestorage.app'}.items():
+                  SubElement(res,'string',{'name':name,'translatable':'false'}).text=value
+              ElementTree(res).write('android/app/src/main/res/values/firebase_config.xml',encoding='utf-8',xml_declaration=True)
           PY
       - name: Generate launcher and native splash assets
         run: |
@@ -65,6 +82,8 @@ jobs:
         run: flutter pub get
       - name: Analyze Dart code
         run: flutter analyze --no-fatal-infos --no-fatal-warnings lib
+      - name: Run tests
+        run: flutter test
       - name: Build debug APK
         env:
           FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
