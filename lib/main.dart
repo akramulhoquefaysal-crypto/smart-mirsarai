@@ -1,10 +1,26 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  const key = String.fromEnvironment('FIREBASE_API_KEY');
+  if (key.isNotEmpty) {
+    try {
+      await Firebase.initializeApp(options: const FirebaseOptions(
+        apiKey: key,
+        appId: '1:367750935783:android:bbaa90e11bc3b3ffd6de42',
+        messagingSenderId: '367750935783',
+        projectId: 'smart-mirsarai',
+        storageBucket: 'smart-mirsarai.firebasestorage.app',
+      ));
+    } catch (e) {
+      debugPrint('Firebase initialization failed');
+    }
+  }
   final prefs = await SharedPreferences.getInstance();
   runApp(SmartApp(prefs: prefs));
 }
@@ -22,7 +38,7 @@ const services = [
   Service('চাকরি ও নিয়োগ','Jobs','যাচাইকৃত চাকরির বিজ্ঞপ্তি ও আবেদন সংক্রান্ত তথ্য।',Icons.work_outline),
   Service('অর্থনৈতিক অঞ্চল','Economic zone','কোম্পানি ও শিল্পপ্রতিষ্ঠানের তথ্য।',Icons.factory_outlined),
   Service('হাসপাতাল ও ডাক্তার','Healthcare','হাসপাতাল ও চিকিৎসকের যাচাইকৃত তথ্য।',Icons.local_hospital_outlined),
-  Service('জরুরি সেবা','Emergency','অ্যাম্বুলেন্স ও জরুরি সেবার যাচাইকৃত যোগাযোগ।',Icons.emergency_outlined),
+  Service('জরুরি সেবা','Emergency','অ্যাম্বুলেন্স ও জরুরি সেবার যাচাইকৃত যোগাযোগ।',Icons.emergency),
   Service('রক্তদাতা','Blood donation','সম্মতিভিত্তিক ও নিরাপদ রক্তদান সেবার তথ্য।',Icons.bloodtype_outlined),
   Service('শিক্ষাপ্রতিষ্ঠান','Education','স্কুল, কলেজ ও অন্যান্য শিক্ষাপ্রতিষ্ঠানের তথ্য।',Icons.school_outlined),
   Service('কৃষিসেবা','Agriculture','কৃষি পরামর্শ ও সরকারি কৃষিসেবার তথ্য।',Icons.grass),
@@ -73,7 +89,25 @@ class _HomeState extends State<Home> {
       const SizedBox(height:12),
       Text(t(s.description,'Verified local information for '+s.en+'.')),
       const SizedBox(height:24),
-      Card(child:Padding(padding:const EdgeInsets.all(20),child:Text(t('এখনো যাচাইকৃত তথ্য যোগ করা হয়নি। এটি প্রাথমিক সংস্করণ।','No verified listings yet. This is a prototype.'))))
+      if (Firebase.apps.isEmpty)
+        Text(t('অনলাইন সংযোগ এখনো চালু হয়নি।','Online connection is not configured.'))
+      else
+        StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(
+          stream: FirebaseFirestore.instance.collection('listings').where('category',isEqualTo:s.en).where('published',isEqualTo:true).snapshots(),
+          builder:(context,snapshot){
+            if(snapshot.hasError) return Text(t('তথ্য লোড করা যায়নি।','Could not load listings.'));
+            if(!snapshot.hasData) return const Center(child:CircularProgressIndicator());
+            final docs=snapshot.data!.docs;
+            if(docs.isEmpty) return Text(t('এখনো যাচাইকৃত তথ্য নেই।','No verified listings yet.'));
+            return Column(children:docs.map((doc){
+              final data=doc.data();
+              return Card(child:ListTile(
+                title:Text((data[widget.english?'titleEn':'titleBn']??data['titleBn']??'').toString()),
+                subtitle:Text((data[widget.english?'descriptionEn':'descriptionBn']??data['descriptionBn']??'').toString()),
+              ));
+            }).toList());
+          },
+        )
     ])
   )));}
   @override Widget build(BuildContext context){
@@ -103,7 +137,7 @@ class _HomeState extends State<Home> {
           const SizedBox(height:22),
           Text(tab==1?t('সংরক্ষিত সেবা','Saved services'):t('সকল সেবা','All services'),style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w700)),
           if(visible.isEmpty)Padding(padding:const EdgeInsets.all(20),child:Text(t('কোনো সেবা পাওয়া যায়নি','No services found')))
-        ]))),
+        ])),
         SliverPadding(padding:const EdgeInsets.fromLTRB(20,0,20,24),sliver:SliverGrid(delegate:SliverChildBuilderDelegate((context,i){
           final s=visible[i];
           return Card(elevation:0,clipBehavior:Clip.antiAlias,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(20),side:BorderSide(color:cs.outlineVariant)),child:InkWell(onTap:()=>open(s),child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
