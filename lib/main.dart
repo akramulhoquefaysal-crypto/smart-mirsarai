@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'admin.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -119,7 +120,8 @@ class _HomeState extends State<Home> {
         Text(t('সেটিংস','Settings'),style:Theme.of(context).textTheme.headlineMedium),
         SwitchListTile(title:Text(t('ইংরেজি ভাষা','English')),value:widget.english,onChanged:(_)=>widget.onLanguage()),
         SwitchListTile(title:Text(t('ডার্ক মোড','Dark mode')),value:widget.dark,onChanged:(_)=>widget.onTheme()),
-        const ListTile(title:Text('Smart Mirsarai'),subtitle:Text('1.0.0 • Prototype'))
+        const ListTile(title:Text('Smart Mirsarai'),subtitle:Text('1.0.0 • Preview')),
+        if(Firebase.apps.isNotEmpty) ListTile(leading:const Icon(Icons.admin_panel_settings_outlined),title:Text(t('অ্যাডমিন প্যানেল','Admin dashboard')),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>AdminPage(categories:services.map((s)=>s.en).toList()))))
       ]):CustomScrollView(slivers:[
         SliverPadding(padding:const EdgeInsets.all(20),sliver:SliverList.list(children:[
           if(tab==0)...[
@@ -144,7 +146,7 @@ class _HomeState extends State<Home> {
             Row(children:[Container(padding:const EdgeInsets.all(10),decoration:BoxDecoration(color:cs.primaryContainer,borderRadius:BorderRadius.circular(14)),child:Icon(s.icon,color:cs.onPrimaryContainer)),const Spacer(),IconButton(tooltip:t('সংরক্ষণ','Save'),onPressed:()=>toggle(s),icon:Icon(saved.contains(s.en)?Icons.bookmark:Icons.bookmark_border),iconSize:20)]),
             const Spacer(),Text(t(s.bn,s.en),maxLines:2,overflow:TextOverflow.ellipsis,style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w600)),
           ]))));
-        },childCount:visible.length),gridDelegate:const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent:240,mainAxisExtent:142,crossAxisSpacing:10,mainAxisSpacing:10)))
+        },childCount:visible.length),gridDelegate:const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent:220,mainAxisExtent:166,crossAxisSpacing:10,mainAxisSpacing:10)))
       ])),
       bottomNavigationBar:NavigationBar(selectedIndex:tab,onDestinationSelected:(i)=>setState((){tab=i;query='';}),destinations:[
         NavigationDestination(icon:const Icon(Icons.home_outlined),selectedIcon:const Icon(Icons.home),label:t('হোম','Home')),
