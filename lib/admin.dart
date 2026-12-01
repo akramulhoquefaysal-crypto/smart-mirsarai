@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'directory.dart';
 
 class AdminPage extends StatefulWidget {
   final List<String> categories;
@@ -18,22 +19,50 @@ class _AdminPageState extends State<AdminPage> {
     on FirebaseAuthException {if(mounted)setState(()=>error='Sign-in failed. Check credentials and account permissions.');}
     finally {if(mounted)setState(()=>busy=false);}
   }
+  Future<void> importStarter() async {
+    if(busy)return;
+    setState(()=>busy=true);
+    try {
+      final db=FirebaseFirestore.instance;
+      final rows=await DirectoryData.seed;
+      final config=db.collection('directoryConfig').doc('status');
+      await db.runTransaction((tx) async {
+        final status=await tx.get(config);
+        if(status.data()?['initialized']==true)return;
+        if(rows.length>400)throw StateError('Seed batch too large');
+        final refs=rows.map((r)=>db.collection('listings').doc(r['id'].toString())).toList();
+        final existing=<DocumentSnapshot<Map<String,dynamic>>>[];
+        for(final ref in refs){existing.add(await tx.get(ref));}
+        for(var i=0;i<rows.length;i++){
+          if(existing[i].exists)continue;
+          final r=rows[i];
+          final expiry=DateTime.tryParse((r['expiresAt']??'').toString());
+          tx.set(refs[i],{for(final k in ['category','titleBn','titleEn','descriptionBn','descriptionEn','sourceUrl','checkedOn']) k:r[k], 'published':DirectoryData.visible(r),'expiresAt':expiry==null?null:Timestamp.fromDate(expiry),'updatedAt':FieldValue.serverTimestamp()});
+        }
+        tx.set(config,{'initialized':true,'updatedAt':FieldValue.serverTimestamp()});
+      });
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Starter directory initialized.')));
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Import failed. Check connection and deployed rules.')));}
+    finally{if(mounted)setState(()=>busy=false);}
+  }
   Future<void> edit([DocumentSnapshot<Map<String,dynamic>>? doc]) async {
     final data=doc?.data()??{};
     final fields=['titleBn','titleEn','descriptionBn','descriptionEn','sourceUrl'];
     final c={for(final k in fields) k:TextEditingController(text:(data[k]??'').toString())};
     String category=widget.categories.contains(data['category'])?data['category']:widget.categories.first;
     bool published=data['published']==true;
+    DateTime? expiry=data['expiresAt'] is Timestamp?(data['expiresAt'] as Timestamp).toDate():null;
     final form=GlobalKey<FormState>();
     final result=await showDialog<Map<String,dynamic>>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setLocal)=>AlertDialog(
       title:Text(doc==null?'New listing':'Edit listing'),
       content:SingleChildScrollView(child:Form(key:form,child:Column(mainAxisSize:MainAxisSize.min,children:[
         DropdownButtonFormField<String>(value:category,isExpanded:true,items:widget.categories.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v)=>setLocal(()=>category=v!)),
         for(final k in fields) TextFormField(controller:c[k],decoration:InputDecoration(labelText:k),maxLines:k.startsWith('description')?3:1,validator:(v)=>k=='titleBn'&&(v??'').trim().isEmpty?'Required':null),
+        if(category=='Jobs') TextButton(onPressed:() async {final now=DateTime.now();final d=await showDatePicker(context:ctx,firstDate:DateTime(now.year,now.month,now.day),lastDate:now.add(const Duration(days:730)),initialDate:expiry!=null&&expiry!.isAfter(now)?expiry!:now);if(d!=null)setLocal(()=>expiry=DateTime.utc(d.year,d.month,d.day,17,59,59));},child:Text(expiry==null?'Set Bangladesh application deadline':'Deadline: ${expiry!.toUtc().add(const Duration(hours:6)).toIso8601String().substring(0,10)}')),
         SwitchListTile(title:const Text('Publish verified public information'),value:published,onChanged:(v)=>setLocal(()=>published=v)),
         const Text('Never enter private health data, personal donor contacts or credentials.')
       ]))),
-      actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancel')),FilledButton(onPressed:(){if(form.currentState!.validate())Navigator.pop(ctx,{'category':category,'published':published,for(final k in fields) k:c[k]!.text.trim()});},child:const Text('Save'))]
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancel')),FilledButton(onPressed:(){if(form.currentState!.validate() && (!published || category!='Jobs' || (expiry!=null && expiry!.isAfter(DateTime.now()))))Navigator.pop(ctx,{'category':category,'published':published,'expiresAt':category=='Jobs'&&expiry!=null?Timestamp.fromDate(expiry!):null,'checkedOn':DateTime.now().toIso8601String().substring(0,10),for(final k in fields) k:c[k]!.text.trim()});},child:const Text('Save'))]
     )));
     for(final controller in c.values){controller.dispose();}
     if(result==null)return;
@@ -61,7 +90,7 @@ class _AdminPageState extends State<AdminPage> {
       if(token.connectionState==ConnectionState.waiting)return const Center(child:CircularProgressIndicator());
       if(token.data?.claims?['admin']!=true)return Center(child:Column(mainAxisSize:MainAxisSize.min,children:[const Text('Administrator permission required.'),TextButton(onPressed:()=>FirebaseAuth.instance.signOut(),child:const Text('Sign out'))]));
       return Column(children:[
-        Padding(padding:const EdgeInsets.all(16),child:Wrap(spacing:12,children:[FilledButton.icon(onPressed:()=>edit(),icon:const Icon(Icons.add),label:const Text('New listing')),TextButton(onPressed:()=>FirebaseAuth.instance.signOut(),child:const Text('Sign out'))])),
+        Padding(padding:const EdgeInsets.all(16),child:Wrap(spacing:12,children:[FilledButton.icon(onPressed:()=>edit(),icon:const Icon(Icons.add),label:const Text('New listing')),OutlinedButton(onPressed:busy?null:importStarter,child:const Text('Initialize starter directory')),TextButton(onPressed:()=>FirebaseAuth.instance.signOut(),child:const Text('Sign out'))])),
         Expanded(child:StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(stream:FirebaseFirestore.instance.collection('listings').snapshots(),builder:(context,list){
           if(list.hasError)return const Center(child:Text('Cannot read listings. Verify security rules.'));
           if(!list.hasData)return const Center(child:CircularProgressIndicator());
