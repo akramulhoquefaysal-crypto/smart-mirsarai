@@ -26,7 +26,9 @@ jobs:
       - name: Restore dependencies
         run: flutter pub get
       - name: Build debug APK
-        run: flutter build apk --debug
+        env:
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+        run: flutter build apk --debug --dart-define=FIREBASE_API_KEY="$FIREBASE_API_KEY"
       - uses: actions/upload-artifact@v4
         with:
           name: Smart-Mirsarai-debug
