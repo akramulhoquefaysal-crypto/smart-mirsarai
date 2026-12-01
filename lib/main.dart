@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'admin.dart';
+import 'onboarding.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -53,6 +54,7 @@ class SmartApp extends StatefulWidget {
   @override State<SmartApp> createState()=>_SmartAppState();
 }
 class _SmartAppState extends State<SmartApp> {
+  late bool welcomed = widget.prefs.getBool('welcomed') ?? false;
   late bool dark = widget.prefs.getBool('dark') ?? false;
   late bool english = widget.prefs.getBool('english') ?? false;
   ThemeData theme(Brightness b) {
@@ -66,7 +68,7 @@ class _SmartAppState extends State<SmartApp> {
     supportedLocales:const [Locale('en'),Locale('bn')],
     locale:Locale(english?'en':'bn'),
     theme:theme(Brightness.light),darkTheme:theme(Brightness.dark),themeMode:dark?ThemeMode.dark:ThemeMode.light,
-    home:Home(prefs:widget.prefs,english:english,dark:dark,onLanguage:(){setState(()=>english=!english);widget.prefs.setBool('english',english);},onTheme:(){setState(()=>dark=!dark);widget.prefs.setBool('dark',dark);}),
+    home:!welcomed?Welcome(english:english,onLanguage:(){setState(()=>english=!english);widget.prefs.setBool('english',english);},onDone:(){setState(()=>welcomed=true);widget.prefs.setBool('welcomed',true);}):Home(prefs:widget.prefs,english:english,dark:dark,onLanguage:(){setState(()=>english=!english);widget.prefs.setBool('english',english);},onTheme:(){setState(()=>dark=!dark);widget.prefs.setBool('dark',dark);}),
   );
 }
 class Home extends StatefulWidget {
@@ -85,7 +87,7 @@ class _HomeState extends State<Home> {
   void open(Service s){Navigator.push(context,MaterialPageRoute(builder:(context)=>Scaffold(
     appBar:AppBar(title:Text(t(s.bn,s.en))),
     body:ListView(padding:const EdgeInsets.all(24),children:[
-      Text('0${services.indexOf(s)+1} / DIRECTORY',style:GoogleFonts.manrope(fontSize:12,fontWeight:FontWeight.w700,color:Theme.of(context).colorScheme.primary)),
+      Text('${(services.indexOf(s)+1).toString().padLeft(2,'0')} / DIRECTORY',style:GoogleFonts.manrope(fontSize:12,fontWeight:FontWeight.w700,color:Theme.of(context).colorScheme.primary)),
       const SizedBox(height:24),
       Text(t(s.bn,s.en),style:(widget.english?GoogleFonts.manrope():GoogleFonts.anekBangla()).copyWith(fontSize:32,fontWeight:FontWeight.w600)),
       const SizedBox(height:12),
@@ -105,7 +107,15 @@ class _HomeState extends State<Home> {
               final data=doc.data();
               return ListTile(contentPadding:EdgeInsets.zero,
                 title:Text((data[widget.english?'titleEn':'titleBn']??data['titleBn']??'').toString()),
-                subtitle:Text((data[widget.english?'descriptionEn':'descriptionBn']??data['descriptionBn']??'').toString()),
+                subtitle:Text((data[widget.english?'descriptionEn':'descriptionBn']??data['descriptionBn']??'').toString(),maxLines:2,overflow:TextOverflow.ellipsis),
+                trailing:const Icon(Icons.chevron_right),
+                onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Scaffold(appBar:AppBar(title:Text(t(s.bn,s.en))),body:ListView(padding:const EdgeInsets.all(24),children:[
+                  Text((data[widget.english?'titleEn':'titleBn']??data['titleBn']??'').toString(),style:Theme.of(context).textTheme.headlineMedium),
+                  const SizedBox(height:16),
+                  SelectableText((data[widget.english?'descriptionEn':'descriptionBn']??data['descriptionBn']??'').toString()),
+                  const SizedBox(height:24),
+                  if((data['sourceUrl']??'').toString().isNotEmpty)...[Text(t('তথ্যসূত্র','Source')),SelectableText(data['sourceUrl'].toString())]
+                ])))) ,
               );
             }).toList());
           },
