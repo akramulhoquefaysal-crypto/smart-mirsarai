@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'admin.dart';
 import 'onboarding.dart';
 import 'brand_logo.dart';
+import 'directory.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -94,33 +95,49 @@ class _HomeState extends State<Home> {
       const SizedBox(height:12),
       Text(t(s.description,'Verified local information for '+s.en+'.')),
       const SizedBox(height:24),
-      if (Firebase.apps.isEmpty)
-        Text(t('অনলাইন সংযোগ এখনো চালু হয়নি।','Online connection is not configured.'))
-      else
-        StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(
-          stream: FirebaseFirestore.instance.collection('listings').where('category',isEqualTo:s.en).where('published',isEqualTo:true).snapshots(),
-          builder:(context,snapshot){
-            if(snapshot.hasError) return Text(t('তথ্য লোড করা যায়নি।','Could not load listings.'));
-            if(!snapshot.hasData) return const Center(child:CircularProgressIndicator());
-            final docs=snapshot.data!.docs;
-            if(docs.isEmpty) return Text(t('এখনো যাচাইকৃত তথ্য নেই।','No verified listings yet.'));
-            return Column(children:docs.map((doc){
-              final data=doc.data();
-              return ListTile(contentPadding:EdgeInsets.zero,
-                title:Text((data[widget.english?'titleEn':'titleBn']??data['titleBn']??'').toString()),
-                subtitle:Text((data[widget.english?'descriptionEn':'descriptionBn']??data['descriptionBn']??'').toString(),maxLines:2,overflow:TextOverflow.ellipsis),
-                trailing:const Icon(Icons.chevron_right),
-                onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Scaffold(appBar:AppBar(title:Text(t(s.bn,s.en))),body:ListView(padding:const EdgeInsets.all(24),children:[
-                  Text((data[widget.english?'titleEn':'titleBn']??data['titleBn']??'').toString(),style:Theme.of(context).textTheme.headlineMedium),
-                  const SizedBox(height:16),
-                  SelectableText((data[widget.english?'descriptionEn':'descriptionBn']??data['descriptionBn']??'').toString()),
-                  const SizedBox(height:24),
-                  if((data['sourceUrl']??'').toString().isNotEmpty)...[Text(t('তথ্যসূত্র','Source')),SelectableText(data['sourceUrl'].toString())]
-                ])))) ,
-              );
-            }).toList());
-          },
-        )
+      FutureBuilder<List<Map<String,dynamic>>>(
+        future:DirectoryData.seed,
+        builder:(context,seedSnapshot){
+          if(!seedSnapshot.hasData && !seedSnapshot.hasError)return const Center(child:CircularProgressIndicator());
+          final local=DirectoryData.local(seedSnapshot.data??[],s.en);
+          Widget render(List<Map<String,dynamic>> rows,bool offline){
+            return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+              if(offline)Padding(padding:const EdgeInsets.only(bottom:16),child:Text(t('সংরক্ষিত তথ্য • সর্বশেষ অবস্থা উৎস থেকে যাচাই করুন।','Offline directory • confirm current status with the source.'),style:Theme.of(context).textTheme.bodySmall)),
+              if(rows.isEmpty)Text(t('এখনো প্রকাশিত তথ্য নেই।','No published listings yet.')),
+              ...rows.map((data)=>Column(children:[
+                const Divider(height:1),
+                ListTile(contentPadding:EdgeInsets.zero,
+                  title:Text((data[widget.english?'titleEn':'titleBn']??'').toString()),
+                  subtitle:Text((data[widget.english?'descriptionEn':'descriptionBn']??'').toString(),maxLines:2,overflow:TextOverflow.ellipsis),
+                  trailing:const Icon(Icons.chevron_right),
+                  onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Scaffold(
+                    appBar:AppBar(title:Text(t(s.bn,s.en))),
+                    body:ListView(padding:const EdgeInsets.all(24),children:[
+                      Text((data[widget.english?'titleEn':'titleBn']??'').toString(),style:Theme.of(context).textTheme.headlineMedium),
+                      const SizedBox(height:16),
+                      SelectableText((data[widget.english?'descriptionEn':'descriptionBn']??'').toString()),
+                      const SizedBox(height:24),
+                      if(data['checkedOn']!=null)Text(t('তথ্য যাচাইয়ের তারিখ: ','Source review date: ')+data['checkedOn'].toString()),
+                      if((data['sourceUrl']??'').toString().isNotEmpty)...[Text(t('তথ্যসূত্র','Source')),SelectableText(data['sourceUrl'].toString())]
+                    ]),
+                  ))),
+                )
+              ]))
+            ]);
+          }
+          if(Firebase.apps.isEmpty)return render(local,true);
+          return StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(
+            stream:FirebaseFirestore.instance.collection('listings').where('category',isEqualTo:s.en).where('published',isEqualTo:true).snapshots(),
+            builder:(context,snapshot){
+              if(snapshot.hasError || !snapshot.hasData)return render(local,true);
+              final docs=snapshot.data!.docs;
+              if(docs.isEmpty && snapshot.data!.metadata.isFromCache)return render(local,true);
+              final rows=docs.map((d)=>d.data()).where(DirectoryData.visible).toList();
+              return render(rows,snapshot.data!.metadata.isFromCache);
+            },
+          );
+        },
+      )
     ])
   )));}
   @override Widget build(BuildContext context){
