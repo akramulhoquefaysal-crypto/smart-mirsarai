@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'brand_logo.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class Welcome extends StatefulWidget {
@@ -16,6 +17,8 @@ class _WelcomeState extends State<Welcome> {
     return Scaffold(backgroundColor:const Color(0xFF063D30),body:SafeArea(child:Padding(padding:const EdgeInsets.all(28),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Row(children:[Text('Smart Mirsarai.',style:GoogleFonts.manrope(color:Colors.white,fontSize:23,fontWeight:FontWeight.w700)),const Spacer(),TextButton(onPressed:widget.onLanguage,child:Text(t('EN','বাংলা'),style:const TextStyle(color:Colors.white)))]),
       const Spacer(),
+      const BrandLogo(size:100),
+      const SizedBox(height:24),
       Text('0${page+1} / 03',style:GoogleFonts.manrope(color:const Color(0xFFC4A36A),fontSize:15)),
       const SizedBox(height:24),
       Text(titles[page],style:(widget.english?GoogleFonts.manrope():GoogleFonts.anekBangla()).copyWith(fontSize:40,color:Colors.white,fontWeight:FontWeight.w600)),
