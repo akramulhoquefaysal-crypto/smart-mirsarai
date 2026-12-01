@@ -22,9 +22,18 @@ jobs:
         with:
           channel: stable
       - name: Generate Android scaffold
-        run: flutter create --platforms=android --org com.smartmirsarai --project-name app .
+        run: |
+          flutter create --platforms=android --org com.smartmirsarai --project-name app --no-pub .
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('android/app/src/main/AndroidManifest.xml')
+          s = p.read_text().replace('<application', '<uses-permission android:name="android.permission.INTERNET" />\n    <application', 1).replace('android:label="app"', 'android:label="Smart Mirsarai"')
+          p.write_text(s)
+          PY
       - name: Restore dependencies
         run: flutter pub get
+      - name: Analyze Dart code
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings lib
       - name: Build debug APK
         env:
           FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
