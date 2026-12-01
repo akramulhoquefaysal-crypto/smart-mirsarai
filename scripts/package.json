@@ -1,0 +1,12 @@
+{
+  "name": "smart-mirsarai-bootstrap",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "firebase-admin": "^13.4.0"
+  },
+  "scripts": {
+    "validate": "node bootstrap.mjs",
+    "bootstrap": "node bootstrap.mjs --apply"
+  }
+}
