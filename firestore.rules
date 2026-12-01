@@ -3,7 +3,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function admin() { return request.auth != null && request.auth.token.admin == true; }
     function validListing() {
-      return request.resource.data.keys().hasOnly(['category','published','titleBn','titleEn','descriptionBn','descriptionEn','sourceUrl','updatedAt'])
+      return request.resource.data.keys().hasOnly(['category','published','titleBn','titleEn','descriptionBn','descriptionEn','sourceUrl','updatedAt','expiresAt','checkedOn'])
         && request.resource.data.category in ['Jobs','Economic zone','Healthcare','Emergency','Blood donation','Education','Agriculture','Contacts','Public services','Tourism']
         && request.resource.data.published is bool
         && request.resource.data.titleBn is string
@@ -13,7 +13,14 @@ service cloud.firestore {
         && request.resource.data.descriptionBn is string
         && request.resource.data.descriptionEn is string
         && request.resource.data.sourceUrl is string
-        && request.resource.data.updatedAt is timestamp;
+        && request.resource.data.updatedAt is timestamp
+        && (!('checkedOn' in request.resource.data) || request.resource.data.checkedOn is string)
+        && (!('expiresAt' in request.resource.data) || request.resource.data.expiresAt == null || request.resource.data.expiresAt is timestamp)
+        && (request.resource.data.category != 'Jobs' || request.resource.data.published == false || (('expiresAt' in request.resource.data) && request.resource.data.expiresAt is timestamp && request.resource.data.expiresAt > request.time));
+    }
+    match /directoryConfig/status {
+      allow read: if true;
+      allow write: if admin() && request.resource.data.keys().hasOnly(['initialized','updatedAt']) && request.resource.data.initialized == true && request.resource.data.updatedAt is timestamp;
     }
     match /listings/{id} {
       allow read: if admin() || resource.data.published == true;
