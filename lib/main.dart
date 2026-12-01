@@ -27,8 +27,8 @@ void main() async {
 }
 class Brand {
   static const name = 'Smart Mirsarai';
-  static const green = Color(0xFF065F46);
-  static const cream = Color(0xFFF7F8F4);
+  static const green = Color(0xFF063D30);
+  static const cream = Color(0xFFF7F7F2);
 }
 class Service {
   final String bn, en, description;
@@ -57,7 +57,8 @@ class _SmartAppState extends State<SmartApp> {
   late bool english = widget.prefs.getBool('english') ?? false;
   ThemeData theme(Brightness b) {
     final base=ThemeData(useMaterial3:true,colorScheme:ColorScheme.fromSeed(seedColor:Brand.green,brightness:b));
-    return base.copyWith(scaffoldBackgroundColor:b==Brightness.light?Brand.cream:null,textTheme:english?GoogleFonts.manropeTextTheme(base.textTheme):GoogleFonts.notoSansBengaliTextTheme(base.textTheme));
+    final fonts=english?GoogleFonts.manropeTextTheme(base.textTheme):GoogleFonts.notoSansBengaliTextTheme(base.textTheme);
+    return base.copyWith(scaffoldBackgroundColor:b==Brightness.light?Brand.cream:const Color(0xFF141C18),textTheme:fonts,appBarTheme:AppBarTheme(backgroundColor:b==Brightness.light?Brand.cream:const Color(0xFF141C18),elevation:0,scrolledUnderElevation:0),navigationBarTheme:NavigationBarThemeData(elevation:0,backgroundColor:b==Brightness.light?Brand.cream:const Color(0xFF141C18)));
   }
   @override Widget build(BuildContext context)=>MaterialApp(
     title:Brand.name,debugShowCheckedModeBanner:false,
@@ -84,9 +85,9 @@ class _HomeState extends State<Home> {
   void open(Service s){Navigator.push(context,MaterialPageRoute(builder:(context)=>Scaffold(
     appBar:AppBar(title:Text(t(s.bn,s.en))),
     body:ListView(padding:const EdgeInsets.all(24),children:[
-      Icon(s.icon,size:56,color:Theme.of(context).colorScheme.primary),
+      Text('0${services.indexOf(s)+1} / DIRECTORY',style:GoogleFonts.manrope(fontSize:12,fontWeight:FontWeight.w700,color:Theme.of(context).colorScheme.primary)),
       const SizedBox(height:24),
-      Text(t(s.bn,s.en),style:Theme.of(context).textTheme.headlineMedium),
+      Text(t(s.bn,s.en),style:(widget.english?GoogleFonts.manrope():GoogleFonts.anekBangla()).copyWith(fontSize:32,fontWeight:FontWeight.w600)),
       const SizedBox(height:12),
       Text(t(s.description,'Verified local information for '+s.en+'.')),
       const SizedBox(height:24),
@@ -102,10 +103,10 @@ class _HomeState extends State<Home> {
             if(docs.isEmpty) return Text(t('এখনো যাচাইকৃত তথ্য নেই।','No verified listings yet.'));
             return Column(children:docs.map((doc){
               final data=doc.data();
-              return Card(child:ListTile(
+              return ListTile(contentPadding:EdgeInsets.zero,
                 title:Text((data[widget.english?'titleEn':'titleBn']??data['titleBn']??'').toString()),
                 subtitle:Text((data[widget.english?'descriptionEn':'descriptionBn']??data['descriptionBn']??'').toString()),
-              ));
+              );
             }).toList());
           },
         )
@@ -115,7 +116,7 @@ class _HomeState extends State<Home> {
     final cs=Theme.of(context).colorScheme;
     final visible=services.where((s)=>(tab!=1||saved.contains(s.en))&&(s.bn.contains(query)||s.en.toLowerCase().contains(query.toLowerCase()))).toList();
     return Scaffold(
-      appBar:AppBar(title:Text(Brand.name,style:GoogleFonts.manrope(fontWeight:FontWeight.w800)),actions:[IconButton(tooltip:t('ভাষা','Language'),onPressed:widget.onLanguage,icon:const Icon(Icons.translate)),IconButton(tooltip:t('থিম','Theme'),onPressed:widget.onTheme,icon:Icon(widget.dark?Icons.light_mode_outlined:Icons.dark_mode_outlined))]),
+      appBar:AppBar(title:Text(Brand.name,style:GoogleFonts.manrope(fontWeight:FontWeight.w700,fontSize:22,letterSpacing:-1)),actions:[IconButton(tooltip:t('ভাষা','Language'),onPressed:widget.onLanguage,icon:const Icon(Icons.translate)),IconButton(tooltip:t('থিম','Theme'),onPressed:widget.onTheme,icon:Icon(widget.dark?Icons.light_mode_outlined:Icons.dark_mode_outlined))]),
       body:SafeArea(child:tab==2?ListView(padding:const EdgeInsets.all(20),children:[
         Text(t('সেটিংস','Settings'),style:Theme.of(context).textTheme.headlineMedium),
         SwitchListTile(title:Text(t('ইংরেজি ভাষা','English')),value:widget.english,onChanged:(_)=>widget.onLanguage()),
@@ -127,26 +128,37 @@ class _HomeState extends State<Home> {
           if(tab==0)...[
             Row(children:[Icon(Icons.location_on_outlined,color:cs.primary),const SizedBox(width:8),Text(t('মীরসরাই, চট্টগ্রাম','Mirsarai, Chattogram'))]),
             const SizedBox(height:18),
-            Container(padding:const EdgeInsets.all(26),decoration:BoxDecoration(color:Brand.green,borderRadius:BorderRadius.circular(26)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              const Icon(Icons.hub_outlined,color:Color(0xFFD4AF37),size:34),
-              const SizedBox(height:18),
-              Text(t('এক অ্যাপে পুরো মীরসরাই।','One app. One community.'),style:(widget.english?GoogleFonts.manrope():GoogleFonts.anekBangla()).copyWith(color:Colors.white,fontSize:30,fontWeight:FontWeight.w700)),
-              const SizedBox(height:8),Text(t('সেবা, তথ্য ও নতুন সম্ভাবনা।','Services, information and opportunities.'),style:const TextStyle(color:Color(0xFFD4E8DE)))
+            Container(padding:const EdgeInsets.all(26),decoration:BoxDecoration(color:Brand.green,borderRadius:BorderRadius.circular(8)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+              Text('MIRSARAI  /  CHATTOGRAM',style:GoogleFonts.manrope(color:const Color(0xFFC4A36A),fontSize:11,fontWeight:FontWeight.w700,letterSpacing:1.4)),
+              const SizedBox(height:20),
+              Text(t('আপনার মীরসরাই।\nআপনার হাতের মুঠোয়।','Your Mirsarai.\nAt your fingertips.'),style:(widget.english?GoogleFonts.manrope():GoogleFonts.anekBangla()).copyWith(color:Colors.white,fontSize:32,fontWeight:FontWeight.w600)),
+              const SizedBox(height:8),Text(t('প্রয়োজনীয় তথ্য ও সেবা, এক জায়গায়।','Essential services and information in one place.'),style:const TextStyle(color:Color(0xFFD4E8DE)))
             ])),
             const SizedBox(height:20),
           ],
-          TextField(key:ValueKey(tab),onChanged:(v)=>setState(()=>query=v),decoration:InputDecoration(hintText:t('সেবা খুঁজুন','Search services'),prefixIcon:const Icon(Icons.search),filled:true,border:OutlineInputBorder(borderRadius:BorderRadius.circular(16),borderSide:BorderSide.none))),
+          TextField(key:ValueKey(tab),onChanged:(v)=>setState(()=>query=v),decoration:InputDecoration(hintText:t('সেবা খুঁজুন','Search services'),prefixIcon:const Icon(Icons.search),filled:false,border:OutlineInputBorder(borderRadius:BorderRadius.circular(8),borderSide:BorderSide(color:cs.outlineVariant)))),
           const SizedBox(height:22),
           Text(tab==1?t('সংরক্ষিত সেবা','Saved services'):t('সকল সেবা','All services'),style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w700)),
           if(visible.isEmpty)Padding(padding:const EdgeInsets.all(20),child:Text(t('কোনো সেবা পাওয়া যায়নি','No services found')))
         ])),
-        SliverPadding(padding:const EdgeInsets.fromLTRB(20,0,20,24),sliver:SliverGrid(delegate:SliverChildBuilderDelegate((context,i){
-          final s=visible[i];
-          return Card(elevation:0,clipBehavior:Clip.antiAlias,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(20),side:BorderSide(color:cs.outlineVariant)),child:InkWell(onTap:()=>open(s),child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            Row(children:[Container(padding:const EdgeInsets.all(10),decoration:BoxDecoration(color:cs.primaryContainer,borderRadius:BorderRadius.circular(14)),child:Icon(s.icon,color:cs.onPrimaryContainer)),const Spacer(),IconButton(tooltip:t('সংরক্ষণ','Save'),onPressed:()=>toggle(s),icon:Icon(saved.contains(s.en)?Icons.bookmark:Icons.bookmark_border),iconSize:20)]),
-            const Spacer(),Text(t(s.bn,s.en),maxLines:2,overflow:TextOverflow.ellipsis,style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w600)),
-          ]))));
-        },childCount:visible.length),gridDelegate:const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent:220,mainAxisExtent:166,crossAxisSpacing:10,mainAxisSpacing:10)))
+        SliverPadding(padding:const EdgeInsets.fromLTRB(24,0,24,24),sliver:SliverList(delegate:SliverChildBuilderDelegate((context,i){
+          final service=visible[i];
+          return Column(children:[
+            const Divider(height:1),
+            InkWell(onTap:()=>open(service),child:Padding(padding:const EdgeInsets.symmetric(vertical:14),child:Row(children:[
+              SizedBox(width:30,child:Text((services.indexOf(service)+1).toString().padLeft(2,'0'),style:GoogleFonts.manrope(fontSize:12,fontWeight:FontWeight.w700,color:cs.primary))),
+              Icon(service.icon,size:24,color:cs.primary),
+              const SizedBox(width:14),
+              Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                Text(t(service.bn,service.en),style:(widget.english?GoogleFonts.manrope():GoogleFonts.anekBangla()).copyWith(fontSize:20,fontWeight:FontWeight.w600)),
+                Text(t(service.en,service.bn),style:Theme.of(context).textTheme.bodySmall?.copyWith(color:cs.onSurfaceVariant))
+              ])),
+              IconButton(tooltip:t('সংরক্ষণ','Save'),onPressed:()=>toggle(service),icon:Icon(saved.contains(service.en)?Icons.bookmark:Icons.bookmark_border,size:20)),
+              Icon(Icons.chevron_right,size:20,color:cs.primary)
+            ]))),
+          ]);
+        },childCount:visible.length)))
+
       ])),
       bottomNavigationBar:NavigationBar(selectedIndex:tab,onDestinationSelected:(i)=>setState((){tab=i;query='';}),destinations:[
         NavigationDestination(icon:const Icon(Icons.home_outlined),selectedIcon:const Icon(Icons.home),label:t('হোম','Home')),
