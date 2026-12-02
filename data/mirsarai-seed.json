@@ -9,7 +9,8 @@
     "sourceUrl": "https://telecom-police.portal.gov.bd/pages/static-pages/695e3b0cc4774958d7b72321",
     "published": true,
     "expiresAt": null,
-    "checkedOn": "2026-12-02"
+    "checkedOn": "2026-12-02",
+    "phone": "999"
   },
   {
     "id": "child-1098",
@@ -21,7 +22,8 @@
     "sourceUrl": "https://eprc.portal.gov.bd/pages/static-pages/6922df9e933eb65569e230f9",
     "published": true,
     "expiresAt": null,
-    "checkedOn": "2026-12-02"
+    "checkedOn": "2026-12-02",
+    "phone": "1098"
   },
   {
     "id": "women-109",
@@ -33,7 +35,8 @@
     "sourceUrl": "https://citizen.bd/en/seba/emergency/national_hotlines",
     "published": true,
     "expiresAt": null,
-    "checkedOn": "2026-12-02"
+    "checkedOn": "2026-12-02",
+    "phone": "109"
   },
   {
     "id": "citizen-333",
@@ -45,7 +48,8 @@
     "sourceUrl": "https://eprc.portal.gov.bd/pages/static-pages/6922df9e933eb65569e230f9",
     "published": true,
     "expiresAt": null,
-    "checkedOn": "2026-12-02"
+    "checkedOn": "2026-12-02",
+    "phone": "333"
   },
   {
     "id": "nid-105",
@@ -57,7 +61,8 @@
     "sourceUrl": "https://eprc.portal.gov.bd/pages/static-pages/6922df9e933eb65569e230f9",
     "published": true,
     "expiresAt": null,
-    "checkedOn": "2026-12-02"
+    "checkedOn": "2026-12-02",
+    "phone": "105"
   },
   {
     "id": "acc-106",
@@ -69,7 +74,8 @@
     "sourceUrl": "https://eprc.portal.gov.bd/pages/static-pages/6922df9e933eb65569e230f9",
     "published": true,
     "expiresAt": null,
-    "checkedOn": "2026-12-02"
+    "checkedOn": "2026-12-02",
+    "phone": "106"
   },
   {
     "id": "agri-16123",
@@ -81,7 +87,8 @@
     "sourceUrl": "https://navy.mil.bd/Miscellaneous/National%20Help%20Line%20Number.html",
     "published": true,
     "expiresAt": null,
-    "checkedOn": "2026-12-02"
+    "checkedOn": "2026-12-02",
+    "phone": "16123"
   },
   {
     "id": "agri-directory",
@@ -516,12 +523,22 @@
     "category": "Tourism",
     "titleBn": "মহামায়া সেচ প্রকল্প ও লেক",
     "titleEn": "Mahamaya irrigation project and lake",
-    "descriptionBn": "সরকারি পর্যটন তালিকায় দুর্গাপুর এলাকায় উল্লেখ রয়েছে। বর্তমান প্রবেশের অনুমতি ও নিরাপত্তা যাচাই বাকি।",
-    "descriptionEn": "Listed in the official tourism directory in Durgapur. Current access and safety unconfirmed.",
+    "descriptionBn": "দুর্গাপুরের মহামায়া হ্রদ একটি সেচ প্রকল্প ও ইকোপার্ক। বর্তমান প্রবেশমূল্য ও সময় পরিবর্তনশীল। কর্তৃপক্ষের নির্দেশনা মেনে চলুন।",
+    "descriptionEn": "Mahamaya Lake is an irrigation reservoir and eco-park in Durgapur. Fees and access can change; follow local authority guidance.",
     "sourceUrl": "https://mirsharai.chittagong.gov.bd/pages/tourist-spot",
-    "published": false,
+    "published": true,
     "expiresAt": null,
-    "checkedOn": "2026-12-02"
+    "checkedOn": "2026-12-02",
+    "subcategory": "Lake & park",
+    "locationBn": "দুর্গাপুর ইউনিয়ন, মীরসরাই",
+    "locationEn": "Durgapur Union, Mirsharai, Chattogram, Bangladesh",
+    "mapQuery": "Mahamaya Eco Park, Mirsharai, Bangladesh",
+    "routeBn": "চট্টগ্রাম থেকে ঢাকা–চট্টগ্রাম মহাসড়ক ধরে ঠাকুরদীঘি বাজার এলাকায় নেমে স্থানীয় যানবাহনে ইকোপার্কের মূল প্রবেশপথে যাওয়া যায়। যাওয়ার আগে খোলা থাকার সময় ও প্রবেশের অনুমতি নিশ্চিত করুন।",
+    "routeEn": "From the Dhaka–Chattogram highway, get off near Thakurdighi Bazaar and use local transport to the official eco-park entrance. Confirm opening and access before visiting.",
+    "imageUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Mahamaya%20Irrigation%20Dam%20Regulator%20%2802%29.jpg?width=1000",
+    "imageCredit": "Moheen Reeyad / Wikimedia Commons / CC BY-SA 4.0",
+    "imageSourceUrl": "https://commons.wikimedia.org/wiki/File:Mahamaya_Irrigation_Dam_Regulator_(02).jpg",
+    "sourceType": "Government tourism directory / local reporting"
   },
   {
     "id": "karerhat-forest",
@@ -1653,5 +1670,27 @@
     "subcategory": "Primary",
     "mapQuery": "Khil Hinguli Government Primary School, Purba Hinguli, Mirsharai, Bangladesh",
     "sourceType": "Government directory"
+  },
+  {
+    "id": "job-store-1561355",
+    "category": "Jobs",
+    "titleBn": "স্টোর অফিসার",
+    "titleEn": "Officer – Store",
+    "descriptionBn": "মীরসরাইয়ে পূর্ণকালীন স্টোর অফিসারের ১টি পদ। স্নাতক ডিগ্রি ও অন্তত ৩ বছরের অভিজ্ঞতা চাওয়া হয়েছে। দৈনিক স্টক, মালামাল গ্রহণ এবং মজুতের হিসাব রাখার কাজ। বেতন আলোচনা সাপেক্ষ। প্রতিষ্ঠানের নাম বিজ্ঞপ্তিতে প্রকাশ করা হয়নি। আবেদন শেষ ২৮ ডিসেম্বর ২০২৬।",
+    "descriptionEn": "Full-time store officer; one vacancy. Bachelor's degree and at least three years' experience. Duties include inventory records, receipts and stock monitoring. Salary negotiable. Employer name not disclosed. Deadline 28 December 2026.",
+    "sourceUrl": "https://bdjobs.com/h/details/1561355?ln=1",
+    "applicationUrl": "https://bdjobs.com/h/details/1561355?ln=1",
+    "sourceType": "Job portal",
+    "subcategory": "Store & supply chain",
+    "company": "Employer not disclosed",
+    "vacancies": "1",
+    "experience": "At least 3 years",
+    "qualification": "Bachelor's degree",
+    "salary": "Negotiable",
+    "locationBn": "মীরসরাই, চট্টগ্রাম",
+    "locationEn": "Mirsharai, Chattogram",
+    "published": true,
+    "expiresAt": "2026-12-28T23:59:59+06:00",
+    "checkedOn": "2026-12-02"
   }
 ]
