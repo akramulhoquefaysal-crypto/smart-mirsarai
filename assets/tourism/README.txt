@@ -1,0 +1,1 @@
+Photographs are fetched during the Android build from attributed Wikimedia Commons references. See each record for author, source and CC BY-SA 4.0 license.
