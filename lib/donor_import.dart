@@ -38,7 +38,7 @@ class _DonorImportPageState extends State<DonorImportPage>{
     final phone=TextEditingController(text:candidates.length==1?candidates.first:'');
     bool adult=false,consent=false;
     final form=GlobalKey<FormState>();
-    final result=await showDialog<Map<String,dynamic>>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,local)=>AlertDialog(
+    final route=DialogRoute<Map<String,dynamic>>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,local)=>AlertDialog(
       title:Text('Review donor · ${row['bloodGroup']}'),
       content:SingleChildScrollView(child:Form(key:form,child:Column(mainAxisSize:MainAxisSize.min,children:[
         const Text('Authorized adult administrator: review explicit permission to publish this individual’s name, blood group, approved phone and general area. Do not enter a home address.'),
@@ -52,7 +52,11 @@ class _DonorImportPageState extends State<DonorImportPage>{
       ]))),
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancel')),FilledButton(onPressed:adult&&consent?(){if(form.currentState!.validate())Navigator.pop(ctx,{'titleBn':name.text.trim(),'titleEn':name.text.trim(),'phone':phone.text.trim(),'bloodGroup':row['bloodGroup'],'locationBn':location.text.trim(),'locationEn':locationEn.text.trim()});}:null,child:const Text('Approve for draft'))]
     )));
+    final result=await Navigator.of(context,rootNavigator:true).push(route);
+    // A popped route still owns its text fields during the exit animation.
+    await route.completed;
     name.dispose();location.dispose();locationEn.dispose();phone.dispose();
+    if(!mounted)return;
     if(mounted&&result!=null)setState(()=>approved[index]=result);
   }
   Future<void> save() async{
