@@ -9,7 +9,6 @@ import 'directory_page.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() async {
@@ -67,7 +66,7 @@ class _SmartAppState extends State<SmartApp> {
   late bool english = widget.prefs.getBool('english') ?? false;
   ThemeData theme(Brightness b) {
     final base=ThemeData(useMaterial3:true,colorScheme:ColorScheme.fromSeed(seedColor:Brand.green,brightness:b));
-    final fonts=english?GoogleFonts.manropeTextTheme(base.textTheme):GoogleFonts.hindSiliguriTextTheme(base.textTheme);
+    final fonts=english?base.textTheme.apply(fontFamily:'Manrope'):base.textTheme.apply(fontFamily:'HindSiliguri');
     return base.copyWith(scaffoldBackgroundColor:b==Brightness.light?Brand.cream:const Color(0xFF141C18),textTheme:fonts,appBarTheme:AppBarTheme(backgroundColor:b==Brightness.light?Brand.cream:const Color(0xFF141C18),elevation:0,scrolledUnderElevation:0),navigationBarTheme:NavigationBarThemeData(elevation:0,backgroundColor:b==Brightness.light?Brand.cream:const Color(0xFF141C18)));
   }
   @override Widget build(BuildContext context)=>MaterialApp(
@@ -105,7 +104,7 @@ class _HomeState extends State<Home> {
     final cs=Theme.of(context).colorScheme;
     final visible=services.where((s)=>(tab!=1||saved.contains(s.en))&&(s.bn.contains(query)||s.en.toLowerCase().contains(query.toLowerCase()))).toList();
     return Scaffold(
-      appBar:AppBar(title:Row(children:[const BrandLogo(size:38),const SizedBox(width:10),Flexible(child:Text(Brand.name,overflow:TextOverflow.ellipsis,style:GoogleFonts.manrope(fontWeight:FontWeight.w700,fontSize:20,letterSpacing:-1)))]),actions:[IconButton(tooltip:t('লগইন / অ্যাকাউন্ট','Login / account'),onPressed:account,icon:const Icon(Icons.person_outline))]),
+      appBar:AppBar(title:Row(children:[const BrandLogo(size:38),const SizedBox(width:10),Flexible(child:Text(Brand.name,overflow:TextOverflow.ellipsis,style:TextStyle(fontFamily:'Manrope',fontWeight:FontWeight.w700,fontSize:20,letterSpacing:-1)))]),actions:[IconButton(tooltip:t('লগইন / অ্যাকাউন্ট','Login / account'),onPressed:account,icon:const Icon(Icons.person_outline))]),
       body:SafeArea(child:tab==2?ListView(padding:const EdgeInsets.all(20),children:[
         Text(t('সেটিংস','Settings'),style:Theme.of(context).textTheme.headlineMedium),
         SwitchListTile(title:Text(t('ইংরেজি ভাষা','English')),value:widget.english,onChanged:(_)=>widget.onLanguage()),
@@ -123,9 +122,9 @@ class _HomeState extends State<Home> {
             Row(children:[Icon(Icons.location_on_outlined,color:cs.primary),const SizedBox(width:8),Text(t('মীরসরাই, চট্টগ্রাম','Mirsarai, Chattogram'))]),
             const SizedBox(height:18),
             Container(padding:const EdgeInsets.all(26),decoration:BoxDecoration(color:Brand.green,borderRadius:BorderRadius.circular(8)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              Text('MIRSARAI  /  CHATTOGRAM',style:GoogleFonts.manrope(color:const Color(0xFFC4A36A),fontSize:11,fontWeight:FontWeight.w700,letterSpacing:1.4)),
+              Text('MIRSARAI  /  CHATTOGRAM',style:TextStyle(fontFamily:'Manrope',color:const Color(0xFFC4A36A),fontSize:11,fontWeight:FontWeight.w700,letterSpacing:1.4)),
               const SizedBox(height:20),
-              Text(t('আপনার মীরসরাই।\nআপনার হাতের মুঠোয়।','Your Mirsarai.\nAt your fingertips.'),style:(widget.english?GoogleFonts.manrope():GoogleFonts.hindSiliguri()).copyWith(color:Colors.white,fontSize:32,fontWeight:FontWeight.w600)),
+              Text(t('আপনার মীরসরাই।\nআপনার হাতের মুঠোয়।','Your Mirsarai.\nAt your fingertips.'),style:(widget.english?const TextStyle(fontFamily:'Manrope'):const TextStyle(fontFamily:'HindSiliguri')).copyWith(color:Colors.white,fontSize:32,fontWeight:FontWeight.w600)),
               const SizedBox(height:8),Text(t('প্রয়োজনীয় তথ্য ও সেবা, এক জায়গায়।','Essential services and information in one place.'),style:const TextStyle(color:Color(0xFFD4E8DE)))
             ])),
             const SizedBox(height:20),
@@ -140,11 +139,11 @@ class _HomeState extends State<Home> {
           return Column(children:[
             const Divider(height:1),
             InkWell(onTap:()=>open(service),child:Padding(padding:const EdgeInsets.symmetric(vertical:14),child:Row(children:[
-              SizedBox(width:30,child:Text((services.indexOf(service)+1).toString().padLeft(2,'0'),style:GoogleFonts.manrope(fontSize:12,fontWeight:FontWeight.w700,color:cs.primary))),
+              SizedBox(width:30,child:Text((services.indexOf(service)+1).toString().padLeft(2,'0'),style:TextStyle(fontFamily:'Manrope',fontSize:12,fontWeight:FontWeight.w700,color:cs.primary))),
               Icon(service.icon,size:24,color:cs.primary),
               const SizedBox(width:14),
               Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                Text(t(service.bn,service.en),style:(widget.english?GoogleFonts.manrope():GoogleFonts.hindSiliguri()).copyWith(fontSize:20,fontWeight:FontWeight.w600)),
+                Text(t(service.bn,service.en),style:(widget.english?const TextStyle(fontFamily:'Manrope'):const TextStyle(fontFamily:'HindSiliguri')).copyWith(fontSize:20,fontWeight:FontWeight.w600)),
                 Text(t(service.en,service.bn),style:Theme.of(context).textTheme.bodySmall?.copyWith(color:cs.onSurfaceVariant))
               ])),
               IconButton(tooltip:t('সংরক্ষণ','Save'),onPressed:()=>toggle(service),icon:Icon(saved.contains(service.en)?Icons.bookmark:Icons.bookmark_border,size:20)),
