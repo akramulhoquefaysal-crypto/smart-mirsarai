@@ -17,6 +17,9 @@ class DirectoryPage extends StatefulWidget {
 }
 class _DirectoryPageState extends State<DirectoryPage> {
   String query='', filter='', donorArea='';
+  late final TextEditingController villageSearch=TextEditingController();
+  List<Map<String,dynamic>>? lastTourism;
+  @override void dispose(){villageSearch.dispose();super.dispose();}
   late final Stream<QuerySnapshot<Map<String,dynamic>>>? donorStream=connected&&widget.category=='Blood donation'?FirebaseFirestore.instance.collection('donorProfiles').where('published',isEqualTo:true).snapshots(includeMetadataChanges:true):null;
   final groups=<String,String>{'Administration':'প্রশাসন','Store & supply chain':'স্টোর ও সাপ্লাই চেইন','Quality control':'মান নিয়ন্ত্রণ','Production':'উৎপাদন','Engineering':'ইঞ্জিনিয়ারিং','HR':'মানবসম্পদ','Accounts':'হিসাব','School':'স্কুল','College':'কলেজ','School & college':'স্কুল ও কলেজ','Primary':'প্রাথমিক','Madrasa':'মাদ্রাসা','Lake & park':'লেক ও পার্ক'};
   String groupName(String key)=>widget.english?key:(groups[key]??key);
@@ -78,8 +81,8 @@ class _DirectoryPageState extends State<DirectoryPage> {
       if(field(row,'sourceUrl').startsWith('https://'))OutlinedButton.icon(onPressed:()=>source(field(row,'sourceUrl')),icon:const Icon(Icons.open_in_new),label:Text(t('মূল তথ্যসূত্র','Original source')))
     ]))));
   }
-  Widget tourismCard(Map<String,dynamic> row)=>Card(clipBehavior:Clip.antiAlias,margin:const EdgeInsets.only(bottom:16),child:InkWell(onTap:()=>details(row),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-    photo(row,height:190),Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+  Widget tourismCard(Map<String,dynamic> row)=>Card(elevation:0,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12),side:BorderSide(color:Theme.of(context).colorScheme.outlineVariant)),clipBehavior:Clip.antiAlias,margin:const EdgeInsets.only(bottom:16),child:InkWell(onTap:()=>details(row),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    AspectRatio(aspectRatio:16/9,child:photo(row,height:190)),Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Text(value(row,'title'),style:Theme.of(context).textTheme.titleLarge),
       const SizedBox(height:6),Text(localized(row,'location')),const SizedBox(height:8),Text(value(row,'description'),maxLines:3,overflow:TextOverflow.ellipsis),
       const SizedBox(height:10),Text(t('বিস্তারিত দেখুন','View details'),style:TextStyle(color:Theme.of(context).colorScheme.primary))
@@ -88,11 +91,11 @@ class _DirectoryPageState extends State<DirectoryPage> {
   Widget donorCard(Map<String,dynamic> row){
     final cs=Theme.of(context).colorScheme;
     final number=field(row,'phone');
-    return Card(margin:const EdgeInsets.only(bottom:12),child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    return Card(elevation:0,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12),side:BorderSide(color:cs.outlineVariant)),margin:const EdgeInsets.only(bottom:12),child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Row(children:[Icon(Icons.bloodtype_outlined,color:cs.error),const SizedBox(width:6),Text(field(row,'bloodGroup'),style:Theme.of(context).textTheme.titleLarge?.copyWith(color:cs.error,fontWeight:FontWeight.bold))]),
       const SizedBox(height:8),Text(value(row,'title'),style:Theme.of(context).textTheme.titleMedium),
       const SizedBox(height:6),Row(children:[const Icon(Icons.location_on_outlined,size:17),const SizedBox(width:6),Expanded(child:Text(localized(row,'location')))]),
-      const Divider(),FilledButton.icon(onPressed:number.isEmpty?null:()=>dial(number),icon:const Icon(Icons.call_outlined),label:Text(number))
+      const Divider(),SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:number.isEmpty?null:()=>dial(number),icon:const Icon(Icons.call_outlined),label:Text(number)))
     ])));
   }
   Widget combined(List<Map<String,dynamic>> rows,String notice){
@@ -109,12 +112,12 @@ class _DirectoryPageState extends State<DirectoryPage> {
     final q=query.trim().toLowerCase();
     final available=rows.where(DirectoryData.visible).where(donorAllowed).toList();
     final options=<String>{if(widget.category=='Jobs')...['Administration','Production','Engineering','HR','Accounts','Store & supply chain','Quality control'],if(widget.category=='Education')...['School','College','School & college','Primary','Madrasa'],if(widget.category=='Blood donation')...['A+','A-','B+','B-','AB+','AB-','O+','O-'],...available.map(group).where((g)=>g.isNotEmpty)}.toList();
-    final filtered=available.where((r)=>(filter.isEmpty||group(r)==filter)&&(widget.category!='Blood donation'||donorArea.isEmpty||field(r,'area')==donorArea||localized(r,'location').contains(donorAreas[donorArea]??donorArea)||field(r,'locationEn').contains(donorArea))&&(q.isEmpty||['titleBn','titleEn','descriptionBn','descriptionEn','eiin','schoolCode','locationBn','locationEn','company','bloodGroup','subcategory'].any((k)=>(r[k]??'').toString().toLowerCase().contains(q)))).toList();
+    final filtered=available.where((r)=>(filter.isEmpty||group(r)==filter)&&(widget.category!='Blood donation'||donorArea.isEmpty||[field(r,'area'),field(r,'locationBn'),field(r,'locationEn')].any((v)=>v.toLowerCase().contains(donorArea.toLowerCase())))&&(q.isEmpty||['titleBn','titleEn','descriptionBn','descriptionEn','eiin','schoolCode','locationBn','locationEn','company','bloodGroup','subcategory'].any((k)=>(r[k]??'').toString().toLowerCase().contains(q)))).toList();
     return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       if(notice.isNotEmpty)Padding(padding:const EdgeInsets.only(bottom:16),child:Text(notice,style:Theme.of(context).textTheme.bodySmall)),
       if(widget.category=='Blood donation')Padding(padding:const EdgeInsets.only(bottom:12),child:Text(t('শুধু সম্মত প্রাপ্তবয়স্ক দাতার তথ্য দেখানো হয়। রক্তের প্রয়োজন হলে হাসপাতাল বা অনুমোদিত রক্তদান সংগঠনের সহায়তা নিন।','Only consenting adult donors may be listed. For blood needs, contact a hospital or authorized blood service.'))),
       if(options.isNotEmpty)Padding(padding:const EdgeInsets.only(bottom:16),child:Wrap(spacing:6,runSpacing:4,children:[ChoiceChip(label:Text(t('সব','All')),selected:filter.isEmpty,onSelected:(_)=>setState(()=>filter='')),...options.map((g)=>ChoiceChip(label:Text(groupName(g)),selected:filter==g,onSelected:(_)=>setState(()=>filter=g)))])),
-      if(widget.category=='Blood donation')Padding(padding:const EdgeInsets.only(bottom:16),child:DropdownButtonFormField<String>(value:donorArea,isExpanded:true,decoration:InputDecoration(labelText:t('এলাকা নির্বাচন করুন','Select area'),border:const OutlineInputBorder()),items:[DropdownMenuItem(value:'',child:Text(t('সব এলাকা','All areas'))),...donorAreas.entries.map((e)=>DropdownMenuItem(value:e.key,child:Text(widget.english?e.key:e.value)))],onChanged:(v)=>setState(()=>donorArea=v??''))),
+      if(widget.category=='Blood donation')Padding(padding:const EdgeInsets.only(bottom:16),child:TextField(controller:villageSearch,onChanged:(v)=>setState(()=>donorArea=v.trim()),decoration:InputDecoration(prefixIcon:const Icon(Icons.location_on_outlined),labelText:t('গ্রামের নাম দিয়ে খুঁজুন','Search village'),border:const OutlineInputBorder()))),
       Text('${filtered.length} '+t('টি তথ্য','listings'),style:Theme.of(context).textTheme.labelLarge),
       const SizedBox(height:8),
       if(filtered.isEmpty)Text(t('কোনো প্রকাশিত তথ্য পাওয়া যায়নি।','No published listings found.')),
@@ -128,9 +131,19 @@ class _DirectoryPageState extends State<DirectoryPage> {
     }
     return StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(stream:listings,builder:(context,live){
       final fallback=t('সংরক্ষিত তথ্য • বর্তমান অবস্থা উৎস থেকে যাচাই করুন।','Bundled information • confirm current status with the source.');
+      if(widget.category=='Tourism'&&(live.hasError||!live.hasData))return render(lastTourism??local,t('সংরক্ষিত পর্যটন তথ্য • বর্তমান প্রবেশাধিকার নিশ্চিত করুন।','Saved tourism guide • confirm current access.'));
       if(live.hasError||!live.hasData)return initialized?combined([],t('লাইভ তথ্য আপাতত পাওয়া যাচ্ছে না।','Live directory temporarily unavailable.')):combined(local,fallback);
       final remote=live.data!.docs.map((d)=>{'id':d.id,...d.data()}).toList();
       final cached=live.data!.metadata.isFromCache;
+      if(widget.category=='Tourism'){
+        if(!cached&&remote.isNotEmpty)lastTourism=remote;
+        final current=remote.isNotEmpty?remote:lastTourism;
+        if(current==null||current.length<local.length){
+          final guide=<String,Map<String,dynamic>>{for(final r in local)field(r,'id'):r,for(final r in current??<Map<String,dynamic>>[])field(r,'id'):r};
+          return render(guide.values.toList(),t('পর্যটন গাইড • কিছু তথ্য সংরক্ষিত সংস্করণ থেকে দেখানো হচ্ছে। বর্তমান প্রবেশাধিকার নিশ্চিত করুন।','Tourism guide • some entries are from the bundled guide. Confirm current access.'));
+        }
+        return render(current,cached?t('সংরক্ষিত তথ্য','Cached information'):'');
+      }
       // Never display stale individual contact profiles from the offline cache.
       if(widget.category=='Blood donation' && cached){
         final organizations=remote.where((r)=>field(r,'bloodGroup').isEmpty&&field(r,'phone').isEmpty).toList();
