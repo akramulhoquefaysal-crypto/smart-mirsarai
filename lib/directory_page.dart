@@ -53,6 +53,7 @@ class _DirectoryPageState extends State<DirectoryPage> {
       const SizedBox(height:16),SelectableText(value(row,'description')),const SizedBox(height:24),
       info(t('ধরন','Category'),groupName(group(row))),
       info('EIIN',field(row,'eiin')),
+      info(t('বিদ্যালয় কোড','School code'),field(row,'schoolCode')),
       info(t('অবস্থান','Location'),localized(row,'location')),
       info(t('কোম্পানি','Company'),field(row,'company')),
       info(t('পদসংখ্যা','Vacancies'),field(row,'vacancies')),
@@ -76,7 +77,7 @@ class _DirectoryPageState extends State<DirectoryPage> {
     final q=query.trim().toLowerCase();
     final available=rows.where(DirectoryData.visible).where(donorAllowed).toList();
     final options=<String>{if(widget.category=='Jobs')...['Administration','Production','Engineering','HR','Accounts','Store & supply chain'],if(widget.category=='Education')...['School','College','School & college','Primary','Madrasa'],if(widget.category=='Blood donation')...['A+','A-','B+','B-','AB+','AB-','O+','O-'],...available.map(group).where((g)=>g.isNotEmpty)}.toList();
-    final filtered=available.where((r)=>(filter.isEmpty||group(r)==filter)&&(q.isEmpty||['titleBn','titleEn','descriptionBn','descriptionEn','eiin','locationBn','locationEn','company','bloodGroup','subcategory'].any((k)=>(r[k]??'').toString().toLowerCase().contains(q)))).toList();
+    final filtered=available.where((r)=>(filter.isEmpty||group(r)==filter)&&(q.isEmpty||['titleBn','titleEn','descriptionBn','descriptionEn','eiin','schoolCode','locationBn','locationEn','company','bloodGroup','subcategory'].any((k)=>(r[k]??'').toString().toLowerCase().contains(q)))).toList();
     return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       if(notice.isNotEmpty)Padding(padding:const EdgeInsets.only(bottom:16),child:Text(notice,style:Theme.of(context).textTheme.bodySmall)),
       if(widget.category=='Blood donation')Padding(padding:const EdgeInsets.only(bottom:12),child:Text(t('শুধু সম্মত প্রাপ্তবয়স্ক দাতার তথ্য দেখানো হয়। রক্তের প্রয়োজন হলে হাসপাতাল বা অনুমোদিত রক্তদান সংগঠনের সহায়তা নিন।','Only consenting adult donors may be listed. For blood needs, contact a hospital or authorized blood service.'))),
@@ -84,7 +85,7 @@ class _DirectoryPageState extends State<DirectoryPage> {
       Text('${filtered.length} '+t('টি তথ্য','listings'),style:Theme.of(context).textTheme.labelLarge),
       const SizedBox(height:8),
       if(filtered.isEmpty)Text(t('কোনো প্রকাশিত তথ্য পাওয়া যায়নি।','No published listings found.')),
-      ...filtered.map((r)=>Column(children:[const Divider(height:1),if(widget.category=='Tourism'&&field(r,'imageUrl').isNotEmpty)Padding(padding:const EdgeInsets.only(top:12),child:photo(r,height:140)),ListTile(contentPadding:EdgeInsets.zero,title:Text(value(r,'title')),subtitle:Text([if(field(r,'eiin').isNotEmpty)'EIIN: '+field(r,'eiin'),if(group(r).isNotEmpty)groupName(group(r)),if(localized(r,'location').isNotEmpty)localized(r,'location'),value(r,'description')].join(' • '),maxLines:3,overflow:TextOverflow.ellipsis),trailing:const Icon(Icons.chevron_right),onTap:()=>details(r))]))
+      ...filtered.map((r)=>Column(children:[const Divider(height:1),if(widget.category=='Tourism'&&field(r,'imageUrl').isNotEmpty)Padding(padding:const EdgeInsets.only(top:12),child:photo(r,height:140)),ListTile(contentPadding:EdgeInsets.zero,title:Text(value(r,'title')),subtitle:Text([if(field(r,'eiin').isNotEmpty)'EIIN: '+field(r,'eiin'),if(field(r,'schoolCode').isNotEmpty)t('বিদ্যালয় কোড: ','School code: ')+field(r,'schoolCode'),if(group(r).isNotEmpty)groupName(group(r)),if(localized(r,'location').isNotEmpty)localized(r,'location'),value(r,'description')].join(' • '),maxLines:3,overflow:TextOverflow.ellipsis),trailing:const Icon(Icons.chevron_right),onTap:()=>details(r))]))
     ]);
   }
   Widget online(List<Map<String,dynamic>> local)=>StreamBuilder<DocumentSnapshot<Map<String,dynamic>>>(stream:status,builder:(context,config){
