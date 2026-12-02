@@ -47,22 +47,27 @@ class _AdminPageState extends State<AdminPage> {
   }
   Future<void> edit([DocumentSnapshot<Map<String,dynamic>>? doc]) async {
     final data=doc?.data()??{};
-    final fields=['titleBn','titleEn','descriptionBn','descriptionEn','sourceUrl'];
+    final fields=['titleBn','titleEn','descriptionBn','descriptionEn','sourceUrl','subcategory','company','vacancies','experience','qualification','salary','locationBn','locationEn','eiin','mapQuery','routeBn','routeEn','imageUrl','imageCredit','imageSourceUrl','sourceType','applicationUrl','phone','bloodGroup'];
     final c={for(final k in fields) k:TextEditingController(text:(data[k]??'').toString())};
     String category=widget.categories.contains(data['category'])?data['category']:widget.categories.first;
     bool published=data['published']==true;
+    bool consent=data['donorConsent']==true,adult=data['adultConfirmed']==true;
     DateTime? expiry=data['expiresAt'] is Timestamp?(data['expiresAt'] as Timestamp).toDate():null;
     final form=GlobalKey<FormState>();
     final result=await showDialog<Map<String,dynamic>>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setLocal)=>AlertDialog(
       title:Text(doc==null?'New listing':'Edit listing'),
       content:SingleChildScrollView(child:Form(key:form,child:Column(mainAxisSize:MainAxisSize.min,children:[
         DropdownButtonFormField<String>(value:category,isExpanded:true,items:widget.categories.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v)=>setLocal(()=>category=v!)),
-        for(final k in fields) TextFormField(controller:c[k],decoration:InputDecoration(labelText:k),maxLines:k.startsWith('description')?3:1,validator:(v)=>k=='titleBn'&&(v??'').trim().isEmpty?'Required':null),
+        for(final k in fields.where((k)=> !['bloodGroup','phone'].contains(k) || k=='phone' || category=='Blood donation')) TextFormField(controller:c[k],decoration:InputDecoration(labelText:k),maxLines:k.startsWith('description')?3:1,validator:(v)=>k=='titleBn'&&(v??'').trim().isEmpty?'Required':null),
         if(category=='Jobs') TextButton(onPressed:() async {final now=DateTime.now();final d=await showDatePicker(context:ctx,firstDate:DateTime(now.year,now.month,now.day),lastDate:now.add(const Duration(days:730)),initialDate:expiry!=null&&expiry!.isAfter(now)?expiry!:now);if(d!=null)setLocal(()=>expiry=DateTime.utc(d.year,d.month,d.day,17,59,59));},child:Text(expiry==null?'Set Bangladesh application deadline':'Deadline: ${expiry!.toUtc().add(const Duration(hours:6)).toIso8601String().substring(0,10)}')),
         SwitchListTile(title:const Text('Publish verified public information'),value:published,onChanged:(v)=>setLocal(()=>published=v)),
-        const Text('Never enter private health data, personal donor contacts or credentials.')
+        if(category=='Blood donation')...[
+          const Text('For individual donor profiles: obtain explicit adult consent to publish name, blood group, area and phone. Do not enter exact home addresses or private patient data. Remove promptly on withdrawal.'),
+          CheckboxListTile(value:adult,onChanged:(v)=>setLocal(()=>adult=v==true),title:const Text('Confirmed adult donor')),
+          CheckboxListTile(value:consent,onChanged:(v)=>setLocal(()=>consent=v==true),title:const Text('Recorded explicit public contact consent'))
+        ]
       ]))),
-      actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancel')),FilledButton(onPressed:(){if(form.currentState!.validate() && (!published || category!='Jobs' || (expiry!=null && expiry!.isAfter(DateTime.now()))))Navigator.pop(ctx,{'category':category,'published':published,'expiresAt':category=='Jobs'&&expiry!=null?Timestamp.fromDate(expiry!):null,'checkedOn':DateTime.now().toIso8601String().substring(0,10),for(final k in fields) k:c[k]!.text.trim()});},child:const Text('Save'))]
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancel')),FilledButton(onPressed:(){if(form.currentState!.validate() && (category!='Blood donation'||(c['bloodGroup']!.text.trim().isEmpty&&c['phone']!.text.trim().isEmpty)||(adult&&consent&&['A+','A-','B+','B-','AB+','AB-','O+','O-'].contains(c['bloodGroup']!.text.trim()))) && (!published || category!='Jobs' || (expiry!=null && expiry!.isAfter(DateTime.now()))))Navigator.pop(ctx,{'category':category,'published':published,'expiresAt':category=='Jobs'&&expiry!=null?Timestamp.fromDate(expiry!):null,'checkedOn':DateTime.now().toIso8601String().substring(0,10),'donorConsent':category=='Blood donation'&&consent,'adultConfirmed':category=='Blood donation'&&adult,for(final k in fields) k:k=='bloodGroup'&&category!='Blood donation'?'':c[k]!.text.trim()});},child:const Text('Save'))]
     )));
     for(final controller in c.values){controller.dispose();}
     if(result==null)return;
