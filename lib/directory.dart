@@ -15,5 +15,12 @@ class DirectoryData {
     final date=raw is Timestamp?raw.toDate():DateTime.tryParse(raw.toString());
     return date!=null && date.isAfter(DateTime.now());
   }
+  // The bundled guide is informational and only fills gaps before the live
+  // tourism migration is confirmed. A confirmed live empty list is authoritative.
+  static List<Map<String,dynamic>> tourismDisplay(List<Map<String,dynamic>> bundled,List<Map<String,dynamic>>? live,{required bool migrated}){
+    if(migrated&&live!=null)return live;
+    if(migrated)return bundled;
+    return <String,Map<String,dynamic>>{for(final row in bundled)row['id'].toString():row,for(final row in live??<Map<String,dynamic>>[])row['id'].toString():row}.values.toList();
+  }
   static List<Map<String,dynamic>> local(List<Map<String,dynamic>> rows,String category)=>rows.where((r)=>r['category']==category && visible(r)).toList();
 }
