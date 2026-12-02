@@ -8,7 +8,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'premium_theme.dart';
+import 'directory.dart';
 
 String jobId(Map<String,dynamic> job)=>job['id']?.toString()??'';
 bool allowedApplicationLink(String raw){
@@ -110,6 +110,7 @@ class _JobWorkspacePageState extends State<JobWorkspacePage>{
 }
 Future<void> reviewJobApplication(BuildContext context,Map<String,dynamic> job,SharedPreferences prefs,bool english)async{
  String t(String bn,String en)=>english?en:bn;
+ if(!DirectoryData.visible(job)){ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(t('বিজ্ঞপ্তির মেয়াদ শেষ বা প্রকাশিত নয়।','This listing has expired or is unpublished.'))));return;}
  final raw=(job['applicationUrl']??'').toString();
  if(!allowedApplicationLink(raw)){
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(t('অনুমোদিত আবেদন পোর্টাল নেই। মূল বিজ্ঞপ্তি যাচাই করুন।','No approved application portal. Check the source listing.'))));return;
