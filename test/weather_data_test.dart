@@ -18,7 +18,9 @@ void main(){
   final now=DateTime.now().toUtc(),data=fixture(now);
   expect(validForecast(data,now),isTrue);
   expect(validForecast(data,now.add(const Duration(hours:4))),isFalse);
-  obj(data['hourly']);(data['hourly'] as Map)['temperature_2m']=[null];
+  final malformed=obj(data['hourly']);
+   malformed['temperature_2m']=[null];
+   data['hourly']=malformed;
   expect(validForecast(data,now),isFalse);
  });
  test('regional location, unit and time parameters',(){
