@@ -69,7 +69,10 @@
     "appointmentEnabled": false,
     "phone": "01711137572",
     "phoneVerified": true,
-    "ambulanceListed": true
+    "ambulanceListed": true,
+    "alsoKinds": [
+      "clinic"
+    ]
   },
   {
     "id": "health-31849",
@@ -91,7 +94,8 @@
     "appointmentEnabled": false,
     "secondaryRegistryId": "32853",
     "alsoKinds": [
-      "private"
+      "private",
+      "clinic"
     ],
     "extraSourceUrl": "https://hris.mohfw.gov.bd/public/facility-registry/facilities/32853/profile"
   },
@@ -238,16 +242,17 @@
     "descriptionBn": "মীরসরাইয়ে স্বাস্থ্য অধিদপ্তরের তালিকাভুক্ত কমিউনিটি ক্লিনিক। বর্তমান সময়সূচি নিশ্চিত করুন।",
     "descriptionEn": "DGHS-listed community clinic in Mirsharai. Confirm current hours.",
     "sourceUrl": "https://hrm.dghs.gov.bd/public/facility-registry/facilities/3617/profile",
-    "published": false,
+    "published": true,
     "expiresAt": null,
     "checkedOn": "2026-12-02",
     "kind": "community",
-    "verification": "Pending",
-    "sourceType": "Previously bundled registry record",
-    "locationEn": "Mirsharai, Chattogram, Bangladesh",
-    "locationBn": "মীরসরাই, চট্টগ্রাম",
+    "verification": "Verified",
+    "sourceType": "DGHS Facility Registry",
+    "locationEn": "Hinguli, Mirsharai, Chattogram, Bangladesh",
+    "locationBn": "হিঙ্গুলী, মীরসরাই, চট্টগ্রাম",
     "registryId": "3617",
-    "appointmentEnabled": false
+    "appointmentEnabled": false,
+    "union": "Hinguli"
   },
   {
     "id": "health-24807",
@@ -257,16 +262,17 @@
     "descriptionBn": "মীরসরাইয়ে স্বাস্থ্য অধিদপ্তরের তালিকাভুক্ত কমিউনিটি ক্লিনিক। বর্তমান সময়সূচি নিশ্চিত করুন।",
     "descriptionEn": "DGHS-listed community clinic in Mirsharai. Confirm current hours.",
     "sourceUrl": "https://hrm.dghs.gov.bd/public/facility-registry/facilities/24807/profile",
-    "published": false,
+    "published": true,
     "expiresAt": null,
     "checkedOn": "2026-12-02",
     "kind": "community",
-    "verification": "Pending",
-    "sourceType": "Previously bundled registry record",
-    "locationEn": "Mirsharai, Chattogram, Bangladesh",
-    "locationBn": "মীরসরাই, চট্টগ্রাম",
+    "verification": "Verified",
+    "sourceType": "DGHS Facility Registry",
+    "locationEn": "Mithanala, Mirsharai, Chattogram, Bangladesh",
+    "locationBn": "মিঠানালা, মীরসরাই, চট্টগ্রাম",
     "registryId": "24807",
-    "appointmentEnabled": false
+    "appointmentEnabled": false,
+    "union": "Mithanala"
   },
   {
     "id": "health-35996",
@@ -276,16 +282,17 @@
     "descriptionBn": "মীরসরাইয়ে স্বাস্থ্য অধিদপ্তরের তালিকাভুক্ত কমিউনিটি ক্লিনিক। বর্তমান সময়সূচি নিশ্চিত করুন।",
     "descriptionEn": "DGHS-listed community clinic in Mirsharai. Confirm current hours.",
     "sourceUrl": "https://hrm.dghs.gov.bd/public/facility-registry/facilities/35996/profile",
-    "published": false,
+    "published": true,
     "expiresAt": null,
     "checkedOn": "2026-12-02",
     "kind": "community",
-    "verification": "Pending",
-    "sourceType": "Previously bundled registry record",
-    "locationEn": "Mirsharai, Chattogram, Bangladesh",
-    "locationBn": "মীরসরাই, চট্টগ্রাম",
+    "verification": "Verified",
+    "sourceType": "DGHS Facility Registry",
+    "locationEn": "Ichhakhali, Mirsharai, Chattogram, Bangladesh",
+    "locationBn": "ইছাখালী, মীরসরাই, চট্টগ্রাম",
     "registryId": "35996",
-    "appointmentEnabled": false
+    "appointmentEnabled": false,
+    "union": "Ichhakhali"
   },
   {
     "id": "health-3612",
@@ -315,16 +322,17 @@
     "descriptionBn": "মীরসরাইয়ে স্বাস্থ্য অধিদপ্তরের তালিকাভুক্ত কমিউনিটি ক্লিনিক। বর্তমান সময়সূচি নিশ্চিত করুন।",
     "descriptionEn": "DGHS-listed community clinic in Mirsharai. Confirm current hours.",
     "sourceUrl": "https://hrm.dghs.gov.bd/public/facility-registry/facilities/18947/profile",
-    "published": false,
+    "published": true,
     "expiresAt": null,
     "checkedOn": "2026-12-02",
     "kind": "community",
-    "verification": "Pending",
-    "sourceType": "Previously bundled registry record",
-    "locationEn": "Mirsharai, Chattogram, Bangladesh",
-    "locationBn": "মীরসরাই, চট্টগ্রাম",
+    "verification": "Verified",
+    "sourceType": "DGHS Facility Registry",
+    "locationEn": "Mithanala, Mirsharai, Chattogram, Bangladesh",
+    "locationBn": "মিঠানালা, মীরসরাই, চট্টগ্রাম",
     "registryId": "18947",
-    "appointmentEnabled": false
+    "appointmentEnabled": false,
+    "union": "Mithanala"
   },
   {
     "id": "health-792",
@@ -623,7 +631,10 @@
     "locationBn": "বারইয়ারহাট পৌরসভা, মীরসরাই",
     "locationEn": "Baroiar Hat Paurashava, Mirsharai, Chattogram, Bangladesh",
     "registryId": "21007",
-    "appointmentEnabled": false
+    "appointmentEnabled": false,
+    "alsoKinds": [
+      "clinic"
+    ]
   },
   {
     "id": "health-30902",
@@ -644,7 +655,8 @@
     "registryId": "30902",
     "appointmentEnabled": false,
     "alsoKinds": [
-      "diagnostic"
+      "diagnostic",
+      "clinic"
     ],
     "phone": "01847070303",
     "phoneVerified": true
@@ -1212,6 +1224,51 @@
     "published": true,
     "expiresAt": null,
     "verification": "Verified",
+    "appointmentEnabled": false
+  },
+  {
+    "id": "health-18951",
+    "category": "Healthcare",
+    "kind": "community",
+    "titleBn": "পূর্ব খৈয়াছড়া কমিউনিটি ক্লিনিক",
+    "titleEn": "Purba Khairchara Community Clinic",
+    "descriptionBn": "সরকারি স্বাস্থ্য রেজিস্ট্রিতে তালিকাভুক্ত; বর্তমান সেবা ও সময় নিশ্চিত করুন।",
+    "descriptionEn": "Listed in DGHS registry. Confirm current services and hours.",
+    "locationEn": "Katachhara, Mirsharai, Chattogram, Bangladesh",
+    "locationBn": "কাটাছরা, মীরসরাই, চট্টগ্রাম",
+    "union": "Katachhara",
+    "alsoKinds": [],
+    "sourceType": "DGHS Facility Registry",
+    "sourceUrl": "https://hris.mohfw.gov.bd/public/facility-registry/facilities/18951/profile",
+    "registryId": "18951",
+    "checkedOn": "2026-12-02",
+    "verification": "Verified",
+    "published": true,
+    "expiresAt": null,
+    "appointmentEnabled": false
+  },
+  {
+    "id": "health-21008",
+    "category": "Healthcare",
+    "kind": "private",
+    "titleBn": "শেফা ইনসান হাসপাতাল ও ডায়াগনস্টিক সেন্টার",
+    "titleEn": "Shefa Insan Hospital & Diagnostic Center",
+    "descriptionBn": "সরকারি স্বাস্থ্য রেজিস্ট্রিতে তালিকাভুক্ত; বর্তমান সেবা ও সময় নিশ্চিত করুন।",
+    "descriptionEn": "Listed in DGHS registry. Confirm current services and hours.",
+    "locationEn": "Baroiar Hat Paurashava, Mirsharai, Chattogram, Bangladesh",
+    "locationBn": "বারইয়ারহাট পৌরসভা, মীরসরাই, চট্টগ্রাম",
+    "union": "",
+    "alsoKinds": [
+      "diagnostic",
+      "clinic"
+    ],
+    "sourceType": "DGHS Facility Registry",
+    "sourceUrl": "https://hris.mohfw.gov.bd/public/facility-registry/facilities/21008/profile",
+    "registryId": "21008",
+    "checkedOn": "2026-12-02",
+    "verification": "Verified",
+    "published": true,
+    "expiresAt": null,
     "appointmentEnabled": false
   }
 ]
