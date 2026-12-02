@@ -1,7 +1,7 @@
 name: app
 description: Smart Mirsarai community services
 publish_to: 'none'
-version: 1.6.0+9
+version: 1.7.0+10
 environment:
   sdk: '>=3.4.0 <4.0.0'
 dependencies:
@@ -13,6 +13,7 @@ dependencies:
   url_launcher: ^6.3.2
   cloud_firestore: ^5.6.12
   file_picker: ^10.3.10
+  share_plus: ^10.1.4
   path_provider: ^2.1.5
   flutter_svg: ^2.0.17
   shared_preferences: ^2.3.3
@@ -29,6 +30,7 @@ flutter:
     - assets/fonts/HindSiliguri-OFL.txt
     - assets/fonts/Manrope-OFL.txt
     - data/mirsarai-seed.json
+    - data/healthcare-seed.json
   fonts:
     - family: HindSiliguri
       fonts:
