@@ -64,7 +64,17 @@ void main(){
   tester.view.physicalSize=const Size(360,800);tester.view.devicePixelRatio=1;
   addTearDown(tester.view.resetPhysicalSize);addTearDown(tester.view.resetDevicePixelRatio);
   await tester.pumpWidget(MaterialApp(theme:premiumTheme(Brightness.light,false),home:TransportPage(english:false,prefs:prefs)));
-  await tester.pumpAndSettle();expect(find.byType(TransportPage),findsOneWidget);expect(find.text('রুট খুঁজুন'),findsOneWidget);expect(tester.takeException(),isNull);
+  await tester.pumpAndSettle();
+  expect(find.byType(TransportPage),findsOneWidget);
+  final heading=find.text('রুট খুঁজুন');
+  if(heading.evaluate().isEmpty){
+   await tester.scrollUntilVisible(heading,200,scrollable:find.byType(Scrollable).first,maxScrolls:15);
+   await tester.pumpAndSettle();
+  }
+  expect(heading,findsOneWidget);
+  expect(find.text('যাত্রা শুরু'),findsOneWidget);
+  expect(find.text('গন্তব্য'),findsOneWidget);
+  expect(tester.takeException(),isNull);
   await tester.pumpWidget(const SizedBox.shrink());await tester.pumpAndSettle();
  });
  testWidgets('fare details show source attribution and pending status',(tester)async{
