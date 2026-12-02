@@ -143,6 +143,62 @@ service cloud.firestore {
           || (appointmentOperator() && resource.data.status=='requested' && request.resource.data.status in ['approved','declined']));
       allow delete: if appointmentOwner() && resource.data.status in ['cancelled','declined'];
     }
+    // Transport is isolated from healthcare, weather and donor collections.
+    function transportEvidence(d) {
+      return d.get('sourceUrl','').matches('https://.+') && d.get('extraSourceUrl','').matches('https://.+') && d.sourceUrl != d.extraSourceUrl;
+    }
+    function validTransport() {
+      let d=request.resource.data;
+      return d.keys().hasOnly(['recordType','mode','titleBn','titleEn','fromBn','fromEn','toBn','toEn','operator','locationBn','locationEn','stops','distance','travelTime','hours','firstLast','phone','sourceUrl','extraSourceUrl','facebook','sourceType','checkedOn','fareSource','fareDate','notesBn','notesEn','verification','fareMin','fareMax','fareStatus','phoneStatus','published','active','updatedAt','auditId'])
+        && d.recordType in ['route','operator']
+        && d.mode in ['local_bus','interdistrict_bus','cng','auto','leguna','easybike','motorcycle','microbus','car','truck','school','other']
+        && d.titleBn is string && d.titleBn.size()>0 && d.titleBn.size()<=200
+        && d.titleEn is string && d.titleEn.size()>0 && d.titleEn.size()<=300
+        && (d.recordType!='route' || (d.fromBn is string && d.fromBn.size()>0 && d.fromEn is string && d.fromEn.size()>0 && d.toBn is string && d.toBn.size()>0 && d.toEn is string && d.toEn.size()>0 && d.fromEn!=d.toEn))
+        && d.sourceType is string && d.sourceType.size()>0 && d.sourceType.size()<=200
+        && d.checkedOn is string && d.checkedOn.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && (d.sourceType=='User-provided' || d.get('sourceUrl','').matches('https://.+'))
+        && d.verification in ['Verified','Cross-Checked','Unverified','Pending Confirmation']
+        && d.fareStatus in ['Unknown','Verified','Cross-Checked','Unverified','Pending Confirmation']
+        && d.phoneStatus in ['Unknown','Verified','Cross-Checked','Unverified','Pending Confirmation']
+        && d.published is bool && d.active is bool
+        && ((d.get('fareMin',null)==null && d.get('fareMax',null)==null && d.fareStatus=='Unknown') ||
+          (d.recordType=='route' && d.fareMin is number && d.fareMax is number && d.fareMin>0 && d.fareMax>=d.fareMin && d.fareMax<=1000000 && d.fareStatus!='Unknown' && d.fareSource is string && d.fareSource.size()>0 && d.fareSource.size()<=500 && d.fareDate.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')))
+        && (! (d.verification in ['Verified','Cross-Checked']) || transportEvidence(d))
+        && (! (d.fareStatus in ['Verified','Cross-Checked']) || transportEvidence(d))
+        && (! (d.phoneStatus in ['Verified','Cross-Checked']) || (transportEvidence(d) && d.get('phone','').matches('01[0-9]{9}|[+]8801[0-9]{9}|0[0-9]{7,10}')))
+        && (!d.published || d.get('phone','')=='' || d.phoneStatus in ['Verified','Cross-Checked'])
+        && d.updatedAt==request.time && d.auditId is string && d.auditId.size()>0 && d.auditId.size()<=100;
+    }
+    function pairedTransportAudit(id) {
+      let p=/databases/$(database)/documents/transportDirectory/$(id)/audit/$(request.resource.data.auditId);
+      return !exists(p) && existsAfter(p) && getAfter(p).data.actor==request.auth.uid && getAfter(p).data.at==request.time;
+    }
+    match /transportConfig/v1 {
+      allow get: if true;
+      allow create: if admin() && request.resource.data.keys().hasOnly(['version','completedAt','seedCount']) && request.resource.data.version==1 && request.resource.data.completedAt==request.time && request.resource.data.seedCount is int && request.resource.data.seedCount==30;
+    }
+    match /transportDirectory/{id} {
+      allow read: if admin() || (resource.data.published==true && resource.data.active==true);
+      allow create, update: if admin() && validTransport() && pairedTransportAudit(id);
+      match /audit/{auditId} {
+        allow read: if admin();
+        allow create: if admin() && request.resource.data.keys().hasOnly(['action','actor','before','after','at']) && request.resource.data.action in ['create','edit','archive','import'] && request.resource.data.actor==request.auth.uid && request.resource.data.before is map && request.resource.data.after is map && request.resource.data.at==request.time && getAfter(/databases/$(database)/documents/transportDirectory/$(id)).data.auditId==auditId && getAfter(/databases/$(database)/documents/transportDirectory/$(id)).data.updatedAt==request.time;
+      }
+    }
+    match /transportReports/{reportId} {
+      allow read: if admin() || (request.auth!=null && resource.data.uid==request.auth.uid);
+      allow create: if signedVerified()
+        && request.resource.data.keys().hasOnly(['uid','recordId','reason','status','createdAt'])
+        && request.resource.data.uid==request.auth.uid
+        && request.resource.data.recordId is string && request.resource.data.recordId.matches('[a-zA-Z0-9_-]{1,100}')
+        && reportId==request.auth.uid+'_'+request.resource.data.recordId
+        && request.resource.data.reason in ['Incorrect fare','Incorrect route','Changed schedule','Service discontinued','Incorrect phone']
+        && request.resource.data.status=='pending' && request.resource.data.createdAt==request.time
+        && get(/databases/$(database)/documents/transportDirectory/$(request.resource.data.recordId)).data.published==true
+        && get(/databases/$(database)/documents/transportDirectory/$(request.resource.data.recordId)).data.active==true;
+      allow update: if admin() && resource.data.status=='pending' && request.resource.data.status in ['reviewed','dismissed'] && request.resource.data.reviewedAt==request.time && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','reviewedAt']);
+    }
     match /directoryConfig/tourism-v5 { allow get: if true; }
     match /directoryConfig/status {
       allow read: if true;
