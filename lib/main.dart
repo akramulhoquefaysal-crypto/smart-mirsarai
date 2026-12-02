@@ -7,6 +7,7 @@ import 'onboarding.dart';
 import 'brand_logo.dart';
 import 'directory_page.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -60,12 +61,13 @@ class SmartApp extends StatefulWidget {
   @override State<SmartApp> createState()=>_SmartAppState();
 }
 class _SmartAppState extends State<SmartApp> {
+  bool guest=false;
   late bool welcomed = widget.prefs.getBool('welcomed') ?? false;
   late bool dark = widget.prefs.getBool('dark') ?? false;
   late bool english = widget.prefs.getBool('english') ?? false;
   ThemeData theme(Brightness b) {
     final base=ThemeData(useMaterial3:true,colorScheme:ColorScheme.fromSeed(seedColor:Brand.green,brightness:b));
-    final fonts=english?GoogleFonts.manropeTextTheme(base.textTheme):GoogleFonts.notoSansBengaliTextTheme(base.textTheme);
+    final fonts=english?GoogleFonts.manropeTextTheme(base.textTheme):GoogleFonts.hindSiliguriTextTheme(base.textTheme);
     return base.copyWith(scaffoldBackgroundColor:b==Brightness.light?Brand.cream:const Color(0xFF141C18),textTheme:fonts,appBarTheme:AppBarTheme(backgroundColor:b==Brightness.light?Brand.cream:const Color(0xFF141C18),elevation:0,scrolledUnderElevation:0),navigationBarTheme:NavigationBarThemeData(elevation:0,backgroundColor:b==Brightness.light?Brand.cream:const Color(0xFF141C18)));
   }
   @override Widget build(BuildContext context)=>MaterialApp(
@@ -74,7 +76,11 @@ class _SmartAppState extends State<SmartApp> {
     supportedLocales:const [Locale('en'),Locale('bn')],
     locale:Locale(english?'en':'bn'),
     theme:theme(Brightness.light),darkTheme:theme(Brightness.dark),themeMode:dark?ThemeMode.dark:ThemeMode.light,
-    home:!welcomed?Welcome(english:english,onLanguage:(){setState(()=>english=!english);widget.prefs.setBool('english',english);},onDone:(){setState(()=>welcomed=true);widget.prefs.setBool('welcomed',true);}):Home(prefs:widget.prefs,english:english,dark:dark,onLanguage:(){setState(()=>english=!english);widget.prefs.setBool('english',english);},onTheme:(){setState(()=>dark=!dark);widget.prefs.setBool('dark',dark);}),
+    home:!welcomed?Welcome(english:english,onLanguage:(){setState(()=>english=!english);widget.prefs.setBool('english',english);},onDone:(){setState(()=>welcomed=true);widget.prefs.setBool('welcomed',true);}):Firebase.apps.isEmpty?Home(prefs:widget.prefs,english:english,dark:dark,onLanguage:(){setState(()=>english=!english);widget.prefs.setBool('english',english);},onTheme:(){setState(()=>dark=!dark);widget.prefs.setBool('dark',dark);}):StreamBuilder<User?>(stream:FirebaseAuth.instance.authStateChanges(),builder:(context,snapshot){
+      if(snapshot.connectionState==ConnectionState.waiting)return const Scaffold(body:Center(child:CircularProgressIndicator()));
+      if(snapshot.data==null&&!guest)return AccountPage(english:english,categories:services.map((s)=>s.en).toList(),onGuest:()=>setState(()=>guest=true));
+      return Home(prefs:widget.prefs,english:english,dark:dark,onLanguage:(){setState(()=>english=!english);widget.prefs.setBool('english',english);},onTheme:(){setState(()=>dark=!dark);widget.prefs.setBool('dark',dark);});
+    }),
   );
 }
 class Home extends StatefulWidget {
@@ -108,7 +114,7 @@ class _HomeState extends State<Home> {
         ListTile(leading:const Icon(Icons.privacy_tip_outlined),title:Text(t('গোপনীয়তা ও তথ্য','Privacy & information')),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Scaffold(appBar:AppBar(title:Text(t('গোপনীয়তা','Privacy'))),body:ListView(padding:const EdgeInsets.all(24),children:[
           Text(t('সাধারণ তথ্য দেখতে অ্যাকাউন্ট লাগে না। ভাষা, থিম ও সংরক্ষিত সেবা ফোনে থাকে। ঐচ্ছিক নোটিফিকেশন চালু করলে Firebase Cloud Messaging ডিভাইসের একটি নিবন্ধন টোকেন ব্যবহার করে। ব্যক্তিগত রক্তদাতা বা রোগীর তথ্য প্রকাশ করা হয় না। তথ্যসূত্রের বর্তমান অবস্থা যাচাই করুন।','No account is required to browse. Language, theme and saved categories are stored on your device. Optional notifications use a Firebase Cloud Messaging registration token. Private donor or patient data is not published. Confirm current information with its source.'))
         ]))))),
-        const ListTile(title:Text('Smart Mirsarai'),subtitle:Text('1.3.2 • Preview')),
+        const ListTile(title:Text('Smart Mirsarai'),subtitle:Text('1.4.0 • Preview')),
         ListTile(leading:const Icon(Icons.person_outline),title:Text(t('লগইন ও অ্যাডমিন প্যানেল','Login & admin dashboard')),onTap:account),
         ListTile(title:Text(t('Firebase সংযোগ','Firebase connection')),subtitle:Text(Firebase.apps.isEmpty?t('কনফিগারেশন অনুপলব্ধ','Configuration unavailable'):t('প্রাথমিক সংযোগ তৈরি হয়েছে','Initialized (live access not yet verified)')))
       ]):CustomScrollView(slivers:[
@@ -119,7 +125,7 @@ class _HomeState extends State<Home> {
             Container(padding:const EdgeInsets.all(26),decoration:BoxDecoration(color:Brand.green,borderRadius:BorderRadius.circular(8)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
               Text('MIRSARAI  /  CHATTOGRAM',style:GoogleFonts.manrope(color:const Color(0xFFC4A36A),fontSize:11,fontWeight:FontWeight.w700,letterSpacing:1.4)),
               const SizedBox(height:20),
-              Text(t('আপনার মীরসরাই।\nআপনার হাতের মুঠোয়।','Your Mirsarai.\nAt your fingertips.'),style:(widget.english?GoogleFonts.manrope():GoogleFonts.anekBangla()).copyWith(color:Colors.white,fontSize:32,fontWeight:FontWeight.w600)),
+              Text(t('আপনার মীরসরাই।\nআপনার হাতের মুঠোয়।','Your Mirsarai.\nAt your fingertips.'),style:(widget.english?GoogleFonts.manrope():GoogleFonts.hindSiliguri()).copyWith(color:Colors.white,fontSize:32,fontWeight:FontWeight.w600)),
               const SizedBox(height:8),Text(t('প্রয়োজনীয় তথ্য ও সেবা, এক জায়গায়।','Essential services and information in one place.'),style:const TextStyle(color:Color(0xFFD4E8DE)))
             ])),
             const SizedBox(height:20),
@@ -138,7 +144,7 @@ class _HomeState extends State<Home> {
               Icon(service.icon,size:24,color:cs.primary),
               const SizedBox(width:14),
               Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                Text(t(service.bn,service.en),style:(widget.english?GoogleFonts.manrope():GoogleFonts.anekBangla()).copyWith(fontSize:20,fontWeight:FontWeight.w600)),
+                Text(t(service.bn,service.en),style:(widget.english?GoogleFonts.manrope():GoogleFonts.hindSiliguri()).copyWith(fontSize:20,fontWeight:FontWeight.w600)),
                 Text(t(service.en,service.bn),style:Theme.of(context).textTheme.bodySmall?.copyWith(color:cs.onSurfaceVariant))
               ])),
               IconButton(tooltip:t('সংরক্ষণ','Save'),onPressed:()=>toggle(service),icon:Icon(saved.contains(service.en)?Icons.bookmark:Icons.bookmark_border,size:20)),
