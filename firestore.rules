@@ -40,6 +40,28 @@ service cloud.firestore {
         && (!('expiresAt' in request.resource.data) || request.resource.data.expiresAt == null || request.resource.data.expiresAt is timestamp)
         && (request.resource.data.category != 'Jobs' || request.resource.data.published == false || (('expiresAt' in request.resource.data) && request.resource.data.expiresAt is timestamp && request.resource.data.expiresAt > request.time));
     }
+    // Self-submitted profiles are private until an authorized administrator approves.
+    function validDonor() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['category','titleBn','titleEn','phone','bloodGroup','area','locationBn','locationEn','adultConfirmed','donorConsent','published','updatedAt'])
+        && d.category == 'Blood donation'
+        && d.titleBn is string && d.titleBn.size() > 0 && d.titleBn.size() <= 80
+        && d.titleEn == d.titleBn
+        && d.phone is string && d.phone.matches('01[0-9]{9}')
+        && d.bloodGroup in ['A+','A-','B+','B-','AB+','AB-','O+','O-']
+        && d.area in ['Karerhat','Hinguli','Jorarganj','Dhum','Osmanpur','Ichakhali','Katachhara','Durgapur','Mirsarai','Mithanala','Maghadia','Khaiyachara','Mayani','Haithkandi','Wahedpur','Saherkhali','Baraiyarhat municipality','Mirsarai municipality','Other Chattogram']
+        && d.locationEn == d.area + ', Chattogram'
+        && d.locationBn is string && d.locationBn.size() <= 80
+        && d.adultConfirmed == true && d.donorConsent == true
+        && d.published is bool && d.updatedAt == request.time;
+    }
+    match /donorProfiles/{uid} {
+      allow read: if admin() || (request.auth != null && request.auth.uid == uid) || resource.data.published == true;
+      allow create: if request.auth != null && request.auth.uid == uid && request.auth.token.email_verified == true && validDonor() && request.resource.data.published == false;
+      allow update: if (request.auth != null && request.auth.uid == uid && request.auth.token.email_verified == true && validDonor() && request.resource.data.published == false)
+        || (admin() && validDonor() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['published','updatedAt']));
+      allow delete: if admin() || (request.auth != null && request.auth.uid == uid);
+    }
     match /directoryConfig/status {
       allow read: if true;
       allow write: if admin() && request.resource.data.keys().hasOnly(['initialized','updatedAt']) && request.resource.data.initialized == true && request.resource.data.updatedAt is timestamp;
