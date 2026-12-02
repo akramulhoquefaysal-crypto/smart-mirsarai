@@ -105,7 +105,7 @@ class _JobWorkspacePageState extends State<JobWorkspacePage>{
    Text(job['company'].toString()),const SizedBox(height:8),
    DropdownButtonFormField<String>(initialValue:const ['saved','portal opened','submitted by me','interview','closed'].contains(job['status'])?job['status'] as String:'saved',isExpanded:true,items:const ['saved','portal opened','submitted by me','interview','closed'].map((s)=>DropdownMenuItem(value:s,child:Text(s))).toList(),onChanged:(s)async{if(s==null)return;await store.status(job['id'].toString(),s);if(mounted)setState(()=>data=store.read());}),
    TextButton(onPressed:()async{final current=store.read();current['jobs']=store.jobs(current).where((j)=>j['id']!=job['id']).toList();await store.write(current);if(mounted)setState(()=>data=current);},child:Text(t('সরান','Remove')))
-  ]))))
+  ])))
  ])));
 }
 Future<void> reviewJobApplication(BuildContext context,Map<String,dynamic> job,SharedPreferences prefs,bool english)async{
