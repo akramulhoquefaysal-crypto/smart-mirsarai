@@ -104,7 +104,8 @@ jobs:
       - name: Build optimized per-ABI release APKs (test signing)
         env:
           FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
-        run: flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64 --dart-define=FIREBASE_API_KEY="$FIREBASE_API_KEY"
+        run: |
+          flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64 --dart-define=FIREBASE_API_KEY="$FIREBASE_API_KEY"
           ls -lh build/app/outputs/flutter-apk/*release.apk
       - uses: actions/upload-artifact@v4
         with:
