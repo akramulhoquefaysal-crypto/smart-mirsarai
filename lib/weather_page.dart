@@ -82,7 +82,7 @@ class _WeatherPageState extends State<WeatherPage> with WidgetsBindingObserver{
    const SizedBox(height:8),Text(t('বৃষ্টির সম্ভাবনা ও পরিমাণ আগের এক ঘণ্টার সময়সীমার জন্য।','Rain probability and amount refer to the preceding hourly interval.')),
    const SizedBox(height:10),
    if(indices.isEmpty)Text(t('পূর্বাভাসের সময় শেষ','Forecast horizon expired')),
-   SizedBox(height:215,child:ListView.builder(scrollDirection:Axis.horizontal,itemCount:indices.length,itemBuilder:(context,j){final i=indices[j],prob=at(h,'precipitation_probability',i);return SizedBox(width:120,child:Card(margin:const EdgeInsets.only(right:10,bottom:4),child:Padding(padding:const EdgeInsets.all(12),child:Column(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
+   SizedBox(height:MediaQuery.textScalerOf(context).scale(215),child:ListView.builder(scrollDirection:Axis.horizontal,itemCount:indices.length,itemBuilder:(context,j){final i=indices[j],prob=at(h,'precipitation_probability',i);return SizedBox(width:120,child:Card(margin:const EdgeInsets.only(right:10,bottom:4),child:Padding(padding:const EdgeInsets.all(12),child:Column(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
     Text(tm(number(times[i]))),Icon(weatherIcon(at(h,'weather_code',i)?.toInt()),color:Theme.of(context).colorScheme.primary,size:26),Text(av(h,'temperature_2m',i,'°C'),style:Theme.of(context).textTheme.titleMedium),
     Text(av(h,'precipitation_probability',i,'%')),if(prob!=null)LinearProgressIndicator(value:prob.toDouble().clamp(0,100)/100),Text(av(h,'precipitation',i,' mm',digits:1)),Text(av(h,'wind_speed_10m',i,' km/h'),style:Theme.of(context).textTheme.bodySmall)
    ]))));})),
@@ -103,7 +103,7 @@ class _WeatherPageState extends State<WeatherPage> with WidgetsBindingObserver{
   if(snapshot==null&&!busy)Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(children:[Text(t('আবহাওয়ার তথ্য পাওয়া যায়নি।','Weather data unavailable.')),TextButton(onPressed:()=>load(refresh:true),child:Text(t('আবার চেষ্টা করুন','Retry')))]))),
   if(failed&&snapshot!=null)Text(t('আপডেট ব্যর্থ হয়েছে','Refresh failed')),
   if(snapshot!=null)Entrance(child:dashboard(snapshot!)),
-  const SizedBox(height:16),FilledButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>DisasterPage(english:widget.english))),icon:const Icon(Icons.warning_amber_outlined),label:Text(t('দুর্যোগ সতর্কতা ও ইতিহাস','Disaster alerts & history'))),
+  const SizedBox(height:16),FilledButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>DisasterPage(english:widget.english,prefs:widget.prefs))),icon:const Icon(Icons.warning_amber_outlined),label:Text(t('দুর্যোগ সতর্কতা ও ইতিহাস','Disaster alerts & history'))),
   OutlinedButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>QuakePage(english:widget.english))),icon:const Icon(Icons.public),label:Text(t('ভূমিকম্পের তথ্য','Earthquake information'))),
   OutlinedButton.icon(onPressed:()=>openWeatherSource(context,disasterMap),icon:const Icon(Icons.map_outlined),label:Text(t('সরকারি দুর্যোগ মানচিত্র','Official disaster map'))),
   OutlinedButton.icon(onPressed:settings,icon:const Icon(Icons.notifications_outlined),label:Text(t('নোটিফিকেশন সেটিংস','Notification settings')))
@@ -111,7 +111,9 @@ class _WeatherPageState extends State<WeatherPage> with WidgetsBindingObserver{
 }
 class DisasterPage extends StatelessWidget{
  final bool english;
- const DisasterPage({super.key,required this.english});
+ final String? alertId;
+ final SharedPreferences? prefs;
+ const DisasterPage({super.key,required this.english,this.alertId,this.prefs});
  String t(String bn,String en)=>english?en:bn;
  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(t('দুর্যোগ সতর্কতা','Disaster alerts'))),body:ListView(padding:const EdgeInsets.all(20),children:[
  Text(t('সরকারি সতর্কতা ও ইতিহাস','Official warnings & alert history'),style:Theme.of(context).textTheme.headlineMedium),
@@ -121,11 +123,11 @@ class DisasterPage extends StatelessWidget{
  if(Firebase.apps.isEmpty)Text(t('সার্ভার সংযোগ নেই','Alert server unavailable'))else StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(stream:FirebaseFirestore.instance.collection('weatherAlerts').orderBy('published',descending:true).limit(50).snapshots(includeMetadataChanges:true),builder:(context,s){
   if(s.hasError)return Text(t('সতর্কতা সার্ভার অনুপলব্ধ। সরকারি উৎস দেখুন।','Alert server unavailable. Consult official sources.'));
   if(!s.hasData)return const DirectorySkeleton();
-  final rows=s.data!.docs;
+  final rows=s.data!.docs.where((doc){final d=doc.data();final topic=d['rainPreset'];return topic==null||doc.id==alertId||topic==(prefs?.getString('wx_rain_preset')??'standard');}).toList();
   if(rows.isEmpty)return Text(t('কোনো সার্ভার রেকর্ড নেই।','No server records available.'));
   return Column(children:[
    if(s.data!.metadata.isFromCache)Text(t('সংরক্ষিত ইতিহাস · লাইভ নয়','Cached history · not live')),
-   for(final doc in rows)Builder(builder:(context){final d=doc.data(),published=epoch(d['published']),expires=epoch(d['expires']);final expired=expires==null||expires.isBefore(DateTime.now().toUtc()),active=d['active']==true&&!expired;final severity=d['severity']?.toString()??'information';final color=severity=='critical'?Colors.red.shade800:severity=='severe'?Colors.deepOrange.shade800:severity=='advisory'?Colors.amber.shade800:Theme.of(context).colorScheme.primary;return Card(child:ExpansionTile(leading:Icon(Icons.warning_amber,color:color),title:Text((d[english?'titleEn':'titleBn']??'').toString()),subtitle:Text((active?t('সক্রিয়','Active'):t('ইতিহাস / মেয়াদ শেষ','History / expired'))+' · '+severity+' · '+(published==null?'—':bdTime(published))),children:[Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text((d[english?'bodyEn':'bodyBn']??'').toString()),Text(t('উৎস: ','Source: ')+(d['source']??'').toString()),Text(t('এলাকা: ','Area: ')+(d['area']??'Mirsarai').toString()),Text(t('মেয়াদ: ','Valid until: ')+(expires==null?'—':bdTime(expires))),TextButton(onPressed:()=>openWeatherSource(context,(d['url']??'').toString()),child:Text(t('মূল উৎস','Original source')))]))]));})
+   for(final doc in rows)Builder(builder:(context){final d=doc.data(),published=epoch(d['published']),expires=epoch(d['expires']);final expired=expires==null||expires.isBefore(DateTime.now().toUtc()),active=d['active']==true&&!expired;final severity=d['severity']?.toString()??'information';final color=severity=='critical'?Colors.red.shade800:severity=='severe'?Colors.deepOrange.shade800:severity=='advisory'?Colors.amber.shade800:Theme.of(context).colorScheme.primary;return Card(child:ExpansionTile(initiallyExpanded:doc.id==alertId,leading:Icon(Icons.warning_amber,color:color),title:Text((d[english?'titleEn':'titleBn']??'').toString()),subtitle:Text((active?t('সক্রিয়','Active'):t('ইতিহাস / মেয়াদ শেষ','History / expired'))+' · '+severity+' · '+(published==null?'—':bdTime(published))),children:[Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text((d[english?'bodyEn':'bodyBn']??'').toString()),Text(t('উৎস: ','Source: ')+(d['source']??'').toString()),if(d['classification']!=null)Text(t('সরকারি শ্রেণি: ','Source classification: ')+d['classification'].toString()),Text(t('এলাকা: ','Area: ')+(d['area']??'Mirsarai').toString()),Text(t('মেয়াদ: ','Valid until: ')+(expires==null?'—':bdTime(expires))),TextButton(onPressed:()=>openWeatherSource(context,(d['url']??'').toString()),child:Text(t('মূল উৎস','Original source')))]))]));})
   ]);
  })
  ]));
