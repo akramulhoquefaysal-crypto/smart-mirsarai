@@ -1,4 +1,4 @@
-name: Android prototype APK
+name: Android 1.2 education and tourism verification
 on:
   workflow_dispatch:
   pull_request:
