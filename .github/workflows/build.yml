@@ -1,4 +1,4 @@
-name: Android prototype APK
+name: Android 1.1 donor directory verification
 on:
   workflow_dispatch:
   pull_request:
