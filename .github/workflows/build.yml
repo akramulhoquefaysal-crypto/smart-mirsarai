@@ -1,6 +1,8 @@
 name: Android prototype APK
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
   push:
     branches: [main]
     paths:
@@ -42,6 +44,8 @@ jobs:
           s = s.replace('<activity', '<meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />\n        <activity', 1)
           p.write_text(s)
           key = os.environ.get('FIREBASE_API_KEY','')
+          if not key:
+              raise SystemExit('FIREBASE_API_KEY is required for a connected Android test build')
           if key:
               res = Element('resources')
               for name,value in {'google_app_id':'1:367750935783:android:bbaa90e11bc3b3ffd6de42','gcm_defaultSenderId':'367750935783','google_api_key':key,'project_id':'smart-mirsarai','google_storage_bucket':'smart-mirsarai.firebasestorage.app'}.items():
