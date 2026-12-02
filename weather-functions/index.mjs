@@ -13,7 +13,7 @@ async function fetchJson(url){
  const bytes=await response.arrayBuffer();if(bytes.byteLength>5000000)throw Error('Response too large');
  return JSON.parse(new TextDecoder().decode(bytes));
 }
-function publicAlert(a){const {topic,...publicFields}=a;return publicFields;}
+function publicAlert(a){const {topic,...publicFields}=a;return {...publicFields,...(a.category==='rain'?{rainPreset:topic.slice(5)}:{})};}
 // At-most-once submission to FCM: reserve transactionally before sending.
 // A crash or ambiguous timeout may lose delivery, but never retry blindly.
 async function claimEvent(a,id){
@@ -25,7 +25,7 @@ async function push(a,id){
  if(!await claimEvent(a,id))return;
  try{
   const ttl=Math.max(0,Math.min(3600,a.expires-nowSec()))*1000;
-  const messageId=await getMessaging().send({topic:'weather_mirsarai_'+a.topic,notification:{title:a.titleBn,body:a.bodyBn},data:{type:'weather',alertId:id,category:a.category,severity:a.severity},android:{priority:'high',ttl,collapseKey:'wx_'+a.topic,notification:{tag:'wx_'+a.topic,clickAction:'FLUTTER_NOTIFICATION_CLICK'}}});
+  const messageId=await getMessaging().send({topic:'weather_mirsarai_'+a.topic,notification:{title:a.titleBn,body:a.bodyBn},data:{type:'weather',alertId:id,category:a.category,severity:a.severity},android:{priority:'high',ttl,collapseKey:'wx_'+a.topic,notification:{tag:'wx_'+a.topic}}});
   await state.doc('send-'+id).set({status:'acceptedByFCM',messageId},{merge:true});
  }catch(e){await state.doc('send-'+id).set({status:'failedOrUnknown',errorCode:String(e?.code??'unknown').slice(0,100)},{merge:true});console.error('FCM not confirmed',a.category);}
 }
@@ -46,6 +46,7 @@ async function processForecast(now){
    // Overlapping/adjacent intervals reuse event identity even after a forecast revision.
    const reuse=old?.id&&overlap(old,a)&&old.end>now;
    const id=reuse?old.id:'forecast-'+topic+'-'+a.start;
+   if(old?.id&&old.id!==id&&old.active)tx.set(alerts.doc(old.id),{active:false,updated:now},{merge:true});
    tx.set(alerts.doc(id),{...publicAlert(a),published:reuse?old.published:now,updated:now});
    tx.set(ref,{id,start:a.start,end:a.end,published:reuse?old.published:now,active:true});
    return {id,a};
