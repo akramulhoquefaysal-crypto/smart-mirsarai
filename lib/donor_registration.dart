@@ -22,7 +22,9 @@ class _DonorRegistrationPageState extends State<DonorRegistrationPage>{
  final email=TextEditingController(),password=TextEditingController(),name=TextEditingController(),phone=TextEditingController(),village=TextEditingController();
  bool adult=false,consent=false,busy=false;
  String group='O+',message='';
- String? loadedUid;
+ String? loadedUid,streamUid;
+ Stream<DocumentSnapshot<Map<String,dynamic>>>? profileStream;
+ Stream<DocumentSnapshot<Map<String,dynamic>>> profileFor(User user){if(streamUid!=user.uid){streamUid=user.uid;profileStream=FirebaseFirestore.instance.collection('donorProfiles').doc(user.uid).snapshots();}return profileStream!;}
  String t(String bn,String en)=>widget.english?en:bn;
  @override void dispose(){email.dispose();password.dispose();name.dispose();phone.dispose();village.dispose();super.dispose();}
  Future<void> run(Future<void> Function() fn) async{
@@ -76,7 +78,7 @@ class _DonorRegistrationPageState extends State<DonorRegistrationPage>{
     OutlinedButton(onPressed:busy?null:()=>run(()=>user.sendEmailVerification()),child:Text(t('যাচাই ইমেইল পাঠান','Send verification email'))),
     OutlinedButton(onPressed:busy?null:()=>run(() async{await user.reload();await FirebaseAuth.instance.currentUser?.getIdToken(true);}),child:Text(t('ইমেইল যাচাই করেছি','I have verified my email')))
    ]else if(user!=null)...[
-    StreamBuilder<DocumentSnapshot<Map<String,dynamic>>>(stream:FirebaseFirestore.instance.collection('donorProfiles').doc(user.uid).snapshots(),builder:(ctx,snapshot){
+    StreamBuilder<DocumentSnapshot<Map<String,dynamic>>>(stream:profileFor(user),builder:(ctx,snapshot){
      if(snapshot.hasError)return Text(t('প্রোফাইল পড়া যায়নি। নতুন Security Rules পরীক্ষা করুন।','Could not read profile. Check deployed rules.'));
      if(!snapshot.hasData)return const LinearProgressIndicator();
      final data=snapshot.data!.data();
