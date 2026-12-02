@@ -50,9 +50,7 @@ service cloud.firestore {
         && d.titleEn == d.titleBn
         && d.phone is string && d.phone.matches('01[0-9]{9}')
         && d.bloodGroup in ['A+','A-','B+','B-','AB+','AB-','O+','O-']
-        && d.area in ['Karerhat','Hinguli','Jorarganj','Dhum','Osmanpur','Ichakhali','Katachhara','Durgapur','Mirsarai','Mithanala','Maghadia','Khaiyachara','Mayani','Haithkandi','Wahedpur','Saherkhali','Baraiyarhat municipality','Mirsarai municipality','Other Chattogram']
-        && d.locationEn == d.area + ', Chattogram'
-        && d.locationBn == areas[d.area] + ', চট্টগ্রাম'
+        && ((d.area in areas.keys() && d.locationEn == d.area + ', Chattogram' && d.locationBn == areas[d.area] + ', চট্টগ্রাম') || (d.area is string && d.area.size() > 0 && d.area.size() <= 60 && d.area.matches('[^0-9০-৯,;/]+') && d.locationBn == d.area && d.locationEn == d.area))
         && d.adultConfirmed == true && d.donorConsent == true
         && d.published is bool && d.updatedAt == request.time;
     }
