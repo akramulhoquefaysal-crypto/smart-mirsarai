@@ -48,7 +48,7 @@ class _AdminPageState extends State<AdminPage> {
   }
   Future<void> edit([DocumentSnapshot<Map<String,dynamic>>? doc]) async {
     final data=doc?.data()??{};
-    final fields=['titleBn','titleEn','descriptionBn','descriptionEn','sourceUrl','subcategory','company','vacancies','experience','qualification','salary','locationBn','locationEn','eiin','mapQuery','routeBn','routeEn','imageUrl','imageCredit','imageSourceUrl','sourceType','applicationUrl','phone','bloodGroup'];
+    final fields=['titleBn','titleEn','descriptionBn','descriptionEn','sourceUrl','subcategory','company','vacancies','experience','qualification','salary','locationBn','locationEn','eiin','schoolCode','mapQuery','routeBn','routeEn','imageUrl','imageCredit','imageSourceUrl','sourceType','applicationUrl','phone','bloodGroup'];
     final c={for(final k in fields) k:TextEditingController(text:(data[k]??'').toString())};
     String category=widget.categories.contains(data['category'])?data['category']:widget.categories.first;
     bool published=data['published']==true;
