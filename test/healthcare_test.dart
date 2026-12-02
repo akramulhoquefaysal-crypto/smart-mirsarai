@@ -8,7 +8,8 @@ import 'package:app/premium_theme.dart';
 
 void main(){
  TestWidgetsFlutterBinding.ensureInitialized();
- setUpAll(()async{await HealthData.seed;});
+ late Map<String,dynamic> unapprovedDoctor;
+ setUpAll(()async{final rows=await HealthData.seed;unapprovedDoctor=rows.firstWhere((r)=>r['kind']=='doctor');});
  test('source-backed seed and identifiers are valid',()async{
   final rows=await HealthData.seed;
   expect(rows.length,65);
@@ -52,8 +53,17 @@ void main(){
   });
  }
  testWidgets('doctor profile does not show unapproved online appointment',(tester)async{
-  final rows=await HealthData.seed;
-  await tester.pumpWidget(MaterialApp(theme:premiumTheme(Brightness.light,true),home:HealthDetails(row:rows.firstWhere((r)=>r['kind']=='doctor'),english:true)));
-  await tester.pumpAndSettle();expect(find.text('Request appointment'),findsNothing);expect(tester.takeException(),isNull);
+  expect(appointmentAvailable(unapprovedDoctor),isFalse);
+  tester.view.physicalSize=const Size(360,800);tester.view.devicePixelRatio=1;
+  addTearDown(tester.view.resetPhysicalSize);addTearDown(tester.view.resetDevicePixelRatio);
+  await tester.pumpWidget(MaterialApp(theme:premiumTheme(Brightness.light,true),home:HealthDetails(row:unapprovedDoctor,english:true)));
+  await tester.pumpAndSettle();
+  final notice=find.text('Online appointments are not confirmed. Contact the institution directly.');
+  await tester.scrollUntilVisible(notice,200,scrollable:find.byType(Scrollable).first,maxScrolls:30);
+  await tester.pumpAndSettle();
+  expect(notice,findsOneWidget);
+  expect(find.text('Request appointment',skipOffstage:false),findsNothing);
+  expect(tester.takeException(),isNull);
+  await tester.pumpWidget(const SizedBox.shrink());await tester.pumpAndSettle();
  });
 }
