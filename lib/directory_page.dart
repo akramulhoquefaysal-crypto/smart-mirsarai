@@ -31,7 +31,7 @@ class _DirectoryPageState extends State<DirectoryPage> {
     try{if(await launchUrl(uri,mode:LaunchMode.externalApplication))return;}catch(_){}
     if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(t('লিংক খোলা যায়নি।','Could not open link.'))));
   }
-  bool donorAllowed(Map<String,dynamic> row)=>row['category']!='Blood donation'||row['bloodGroup']==null||(row['adultConfirmed']==true&&row['donorConsent']==true);
+  bool donorAllowed(Map<String,dynamic> row)=>row['category']!='Blood donation'||field(row,'bloodGroup').isEmpty&&field(row,'phone').isEmpty||(row['adultConfirmed']==true&&row['donorConsent']==true);
   Future<void> dial(String number) async {
     if(!RegExp(r'^\+?[0-9]{3,15}$').hasMatch(number))return;
     try{if(await launchUrl(Uri(scheme:'tel',path:number)))return;}catch(_){}
