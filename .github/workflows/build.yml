@@ -1,4 +1,4 @@
-name: Android prototype APK
+name: Android 1.3.1 dialog crash verification
 on:
   workflow_dispatch:
   pull_request:
