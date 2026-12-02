@@ -35,7 +35,7 @@ String transportFare(Map<String,dynamic> r,bool en){
 }
 Uri? transportSource(String raw){final u=Uri.tryParse(raw);return u!=null&&u.scheme=='https'&&u.host.isNotEmpty&&u.userInfo.isEmpty?u:null;}
 String? transportPhone(Map<String,dynamic> r){
- final phone=tv(r,'phone');return transportVisible(r)&&['Verified','Cross-Checked'].contains(r['phoneStatus'])&&transportSource(tv(r,'sourceUrl'))!=null&&transportSource(tv(r,'extraSourceUrl'))!=null&&RegExp(r'^(01[0-9]{9}|\+8801[0-9]{9}|0[0-9]{7,10})$').hasMatch(phone)?phone:null;
+ final phone=tv(r,'phone');return transportVisible(r)&&['Verified','Cross-Checked'].contains(r['phoneStatus'])&&transportSource(tv(r,'sourceUrl'))!=null&&transportSource(tv(r,'extraSourceUrl'))!=null&&tv(r,'sourceUrl')!=tv(r,'extraSourceUrl')&&RegExp(r'^(01[0-9]{9}|\+8801[0-9]{9}|0[0-9]{7,10})$').hasMatch(phone)?phone:null;
 }
 Uri? transportMap(Map<String,dynamic> r){
  if(r['recordType']=='route'){
@@ -58,7 +58,7 @@ bool transportValid(Map<String,dynamic> r){
  final a=r['fareMin'],b=r['fareMax'];
  final fareOK=a==null&&b==null&&r['fareStatus']=='Unknown'||a is num&&b is num&&a.isFinite&&b.isFinite&&a>0&&b>=a&&b<=1000000&&r['fareStatus']!='Unknown'&&tv(r,'fareSource').isNotEmpty&&RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(tv(r,'fareDate'));
  final sourceOK=tv(r,'sourceType')=='User-provided'||transportSource(tv(r,'sourceUrl'))!=null;
- return ['route','operator'].contains(r['recordType'])&&transportModes.containsKey(r['mode'])&&transportStatuses.contains(r['verification'])&&transportFieldStatuses.contains(r['fareStatus'])&&transportFieldStatuses.contains(r['phoneStatus'])&&tv(r,'titleEn').isNotEmpty&&tv(r,'titleBn').isNotEmpty&&sourceOK&&fareOK&&(r['recordType']!='route'||['fromEn','fromBn','toEn','toBn'].every((k)=>tv(r,k).isNotEmpty))&&(!['Verified','Cross-Checked'].contains(r['fareStatus'])||transportSource(tv(r,'sourceUrl'))!=null&&transportSource(tv(r,'extraSourceUrl'))!=null)&&(!['Verified','Cross-Checked'].contains(r['phoneStatus'])||transportSource(tv(r,'sourceUrl'))!=null&&transportSource(tv(r,'extraSourceUrl'))!=null&&RegExp(r'^(01[0-9]{9}|\+8801[0-9]{9}|0[0-9]{7,10})$').hasMatch(tv(r,'phone')));
+ return ['route','operator'].contains(r['recordType'])&&transportModes.containsKey(r['mode'])&&transportStatuses.contains(r['verification'])&&transportFieldStatuses.contains(r['fareStatus'])&&transportFieldStatuses.contains(r['phoneStatus'])&&tv(r,'titleEn').isNotEmpty&&tv(r,'titleBn').isNotEmpty&&sourceOK&&fareOK&&(r['recordType']!='route'||['fromEn','fromBn','toEn','toBn'].every((k)=>tv(r,k).isNotEmpty))&&(!['Verified','Cross-Checked'].contains(r['fareStatus'])||transportSource(tv(r,'sourceUrl'))!=null&&transportSource(tv(r,'extraSourceUrl'))!=null&&tv(r,'sourceUrl')!=tv(r,'extraSourceUrl'))&&(!['Verified','Cross-Checked'].contains(r['phoneStatus'])||transportSource(tv(r,'sourceUrl'))!=null&&transportSource(tv(r,'extraSourceUrl'))!=null&&RegExp(r'^(01[0-9]{9}|\+8801[0-9]{9}|0[0-9]{7,10})$').hasMatch(tv(r,'phone')));
 }
 class TransportData{
  static Future<List<Map<String,dynamic>>>? _seed;
