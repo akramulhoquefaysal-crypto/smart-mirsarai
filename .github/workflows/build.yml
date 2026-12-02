@@ -1,4 +1,4 @@
-name: Android 1.6 weather verification
+name: Android 1.7 healthcare verification
 on:
   workflow_dispatch:
   pull_request:
@@ -19,7 +19,24 @@ on:
 permissions:
   contents: read
 jobs:
+  healthcare-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated security test dependencies
+        run: npm install --prefix scripts/health-security
+      - name: Firestore emulator healthcare security tests (no production data)
+        run: npx --yes firebase-tools emulators:exec --only firestore --project demo-smart-mirsarai 'npm test --prefix scripts/health-security'
   build:
+    needs: healthcare-security
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
