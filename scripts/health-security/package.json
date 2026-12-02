@@ -7,6 +7,6 @@
     "firebase": "^11.10.0"
   },
   "scripts": {
-    "test": "node --test rules.test.mjs"
+    "test": "node --test --test-concurrency=1 rules.test.mjs transport.rules.test.mjs"
   }
 }
