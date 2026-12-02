@@ -15,7 +15,9 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   const key = String.fromEnvironment('FIREBASE_API_KEY');
   try {
-    if(key.isEmpty){await Firebase.initializeApp();}else{
+    try { await Firebase.initializeApp(); }
+    catch (_) {
+      if (key.isEmpty) rethrow;
       await Firebase.initializeApp(options: const FirebaseOptions(
         apiKey: key,
         appId: '1:367750935783:android:bbaa90e11bc3b3ffd6de42',
