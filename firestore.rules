@@ -61,6 +61,9 @@ service cloud.firestore {
         || (admin() && validDonor() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['published','updatedAt']));
       allow delete: if admin() || (request.auth != null && request.auth.uid == uid);
     }
+    // Server-only writes. No client access to delivery state or reviewed warning intake.
+    match /weatherPublic/{id} { allow read: if id == 'forecast'; }
+    match /weatherAlerts/{id} { allow read: if true; }
     match /directoryConfig/tourism-v5 { allow get: if true; }
     match /directoryConfig/status {
       allow read: if true;
