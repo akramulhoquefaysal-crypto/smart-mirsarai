@@ -10,8 +10,30 @@ class TransportAdminPage extends StatefulWidget{
 class _TransportAdminPageState extends State<TransportAdminPage>{
  final db=FirebaseFirestore.instance;
  late final Future<IdTokenResult?> token=FirebaseAuth.instance.currentUser?.getIdTokenResult(true)??Future.value(null);
- String search='';bool missing=false;
+ String search='';bool missing=false,importing=false;
  final fields=['titleBn','titleEn','fromBn','fromEn','toBn','toEn','operator','locationBn','locationEn','stops','distance','travelTime','hours','firstLast','phone','sourceUrl','extraSourceUrl','facebook','sourceType','checkedOn','fareSource','fareDate','notesBn','notesEn'];
+ Future<void> importSeed()async{
+  if(importing)return;
+  final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Import researched transport directory?'),content:const Text('Create missing records only. Existing records are never overwritten. Fares remain user-provided, pending confirmation.'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Import'))]));
+  if(ok!=true||!mounted)return;
+  setState(()=>importing=true);
+  try{
+   final uid=FirebaseAuth.instance.currentUser!.uid,marker=db.collection('transportConfig').doc('v1'),rows=await TransportData.seed;
+   if((await marker.get(const GetOptions(source:Source.server))).exists)throw StateError('Already initialized');
+   if(rows.length!=30||rows.any((r)=>!transportValid(r)))throw StateError('Invalid seed');
+   for(final row in rows){
+    final ref=db.collection('transportDirectory').doc(tv(row,'id')),audit=ref.collection('audit').doc();
+    await db.runTransaction((tx)async{final current=await tx.get(ref);if(current.exists)return;
+     final clean=Map<String,dynamic>.from(row)..remove('id');
+     tx.set(ref,{...clean,'updatedAt':FieldValue.serverTimestamp(),'auditId':audit.id});
+     tx.set(audit,{'action':'import','actor':uid,'before':<String,dynamic>{},'after':clean,'at':FieldValue.serverTimestamp()});
+    });
+   }
+   await db.runTransaction((tx)async{final m=await tx.get(marker);if(!m.exists)tx.set(marker,{'version':1,'completedAt':FieldValue.serverTimestamp(),'seedCount':rows.length});});
+   if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Transport import completed. Existing edits retained.')));
+  }catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Import unavailable, already initialized or interrupted. Check rules; safe to retry before marker creation.')));}
+  finally{if(mounted)setState(()=>importing=false);}
+ }
  Future<void> edit(List<QueryDocumentSnapshot<Map<String,dynamic>>> existing,[DocumentSnapshot<Map<String,dynamic>>? doc])async{
   final original=doc?.data()??{},c={for(final k in fields)k:TextEditingController(text:tv(original,k))};
   final lo=TextEditingController(text:tv(original,'fareMin')),hi=TextEditingController(text:tv(original,'fareMax'));
@@ -66,7 +88,7 @@ class _TransportAdminPageState extends State<TransportAdminPage>{
    if(!s.hasData)return const Center(child:CircularProgressIndicator());
    final docs=s.data!.docs,filtered=docs.where((d){final r=d.data();return (!missing||r['recordType']=='route'&&r['fareMin']==null)&&['titleBn','titleEn','mode','operator','locationEn'].any((k)=>normalizeTransport(tv(r,k)).contains(normalizeTransport(search)));}).toList();
    return Column(children:[
-    Padding(padding:const EdgeInsets.all(12),child:Wrap(spacing:8,children:[FilledButton.icon(onPressed:()=>edit(docs),icon:const Icon(Icons.add),label:const Text('New route / operator')),OutlinedButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const TransportReportsPage())),child:const Text('Correction reports'))])),
+    Padding(padding:const EdgeInsets.all(12),child:Wrap(spacing:8,children:[FilledButton.icon(onPressed:()=>edit(docs),icon:const Icon(Icons.add),label:const Text('New route / operator')),OutlinedButton(onPressed:importing?null:importSeed,child:Text(importing?'Importing…':'Import researched data')),OutlinedButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const TransportReportsPage())),child:const Text('Correction reports'))])),
     SwitchListTile(title:const Text('Routes with missing fares only'),value:missing,onChanged:(v)=>setState(()=>missing=v)),
     Padding(padding:const EdgeInsets.all(10),child:TextField(decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Search transport records'),onChanged:(v)=>setState(()=>search=v))),
     Expanded(child:ListView.builder(itemCount:filtered.length,itemBuilder:(context,i){final d=filtered[i],r=d.data();return Card(child:ListTile(title:Text(tv(r,'titleBn')),subtitle:Text('${tv(r,'mode')} · ${r['recordType']=='route'?transportFare(r,true):tv(r,'verification')} · ${r['published']==true&&r['active']==true?'Public':'Draft / inactive'}'),onTap:()=>edit(docs,d),trailing:IconButton(tooltip:'Archive',onPressed:()=>archive(d),icon:const Icon(Icons.archive_outlined))));}))
