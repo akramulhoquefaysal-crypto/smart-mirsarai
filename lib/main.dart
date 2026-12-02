@@ -7,6 +7,7 @@ import 'onboarding.dart';
 import 'brand_logo.dart';
 import 'directory_page.dart';
 import 'healthcare_page.dart';
+import 'transport_page.dart';
 import 'premium_theme.dart';
 import 'job_workspace.dart';
 import 'weather_page.dart';
@@ -93,6 +94,7 @@ class Home extends StatefulWidget {
 class _HomeState extends State<Home> {
   StreamSubscription<RemoteMessage>? notificationSubscription,weatherOpenSubscription;
   bool alertRouteOpen=false;
+  void transport()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>TransportPage(prefs:widget.prefs,english:widget.english)));
   void weather()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>WeatherPage(prefs:widget.prefs,english:widget.english)));
   Future<void> openAlert(RemoteMessage message)async{if(!mounted||message.data['type']!='weather'||alertRouteOpen)return;alertRouteOpen=true;try{await Navigator.of(context).push(MaterialPageRoute(builder:(_)=>DisasterPage(english:widget.english,prefs:widget.prefs,alertId:message.data['alertId'])));}finally{alertRouteOpen=false;}}
   @override void initState(){super.initState();notificationSubscription=listenForPublicUpdates(widget.prefs,(message){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(message)));});if(Firebase.apps.isNotEmpty){weatherOpenSubscription=FirebaseMessaging.onMessageOpenedApp.listen(openAlert);FirebaseMessaging.instance.getInitialMessage().then((m){if(m!=null&&mounted)WidgetsBinding.instance.addPostFrameCallback((_){if(mounted)openAlert(m);});}).catchError((_){ });}}
@@ -118,7 +120,7 @@ class _HomeState extends State<Home> {
         ListTile(leading:const Icon(Icons.privacy_tip_outlined),title:Text(t('গোপনীয়তা ও তথ্য','Privacy & information')),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Scaffold(appBar:AppBar(title:Text(t('গোপনীয়তা','Privacy'))),body:ListView(padding:const EdgeInsets.all(24),children:[
           Text(t('সাধারণ তথ্য দেখতে অ্যাকাউন্ট লাগে না। ভাষা, থিম ও সংরক্ষিত সেবা ফোনে থাকে। ঐচ্ছিক নোটিফিকেশন চালু করলে Firebase Cloud Messaging ডিভাইসের একটি নিবন্ধন টোকেন ব্যবহার করে। ব্যক্তিগত রক্তদাতা বা রোগীর তথ্য প্রকাশ করা হয় না। তথ্যসূত্রের বর্তমান অবস্থা যাচাই করুন।','No account is required to browse. Language, theme and saved categories are stored on your device. Optional notifications use a Firebase Cloud Messaging registration token. Private donor or patient data is not published. Confirm current information with its source.'))
         ]))))),
-        const ListTile(title:Text('Smart Mirsarai'),subtitle:Text('1.7.0 • Preview')),
+        const ListTile(title:Text('Smart Mirsarai'),subtitle:Text('1.8.0 • Preview')),
         ListTile(leading:const Icon(Icons.work_history_outlined),title:Text(t('আমার চাকরি ও আবেদন','My jobs & applications')),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>JobWorkspacePage(prefs:widget.prefs,english:widget.english)))),
         ListTile(leading:const Icon(Icons.person_outline),title:Text(t('লগইন ও অ্যাডমিন প্যানেল','Login & admin dashboard')),onTap:account),
         ListTile(title:Text(t('Firebase সংযোগ','Firebase connection')),subtitle:Text(Firebase.apps.isEmpty?t('কনফিগারেশন অনুপলব্ধ','Configuration unavailable'):t('প্রাথমিক সংযোগ তৈরি হয়েছে','Initialized (live access not yet verified)')))
@@ -135,6 +137,7 @@ class _HomeState extends State<Home> {
             ])),
             const SizedBox(height:20),
             Entrance(child:Card(child:InkWell(borderRadius:BorderRadius.circular(16),onTap:weather,child:Padding(padding:const EdgeInsets.all(16),child:Row(children:[Container(width:48,height:48,decoration:BoxDecoration(color:cs.primaryContainer,borderRadius:BorderRadius.circular(12)),child:Icon(Icons.cloud_outlined,color:cs.onPrimaryContainer,size:28)),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(t('আবহাওয়া ও দুর্যোগ সতর্কতা','Weather & disaster alerts'),style:Theme.of(context).textTheme.titleMedium),Text(t('২৪ ঘণ্টা ও ৭ দিনের পূর্বাভাস • ভূমিকম্পের তথ্য','24-hour & 7-day forecast · earthquake information'),style:Theme.of(context).textTheme.bodySmall)])),Icon(Icons.chevron_right,color:cs.primary)]))))),
+            const SizedBox(height:12),Entrance(child:Card(child:ListTile(leading:Icon(Icons.directions_bus_outlined,color:cs.primary,size:30),title:Text(t('যাতায়াত ও পরিবহন','Transport & routes'),style:Theme.of(context).textTheme.titleMedium),subtitle:Text(t('স্থানীয় ভাড়া, রুট ও কাউন্টার','Local fares, routes & counters')),trailing:const Icon(Icons.chevron_right),onTap:transport))),
             const SizedBox(height:12),Text(t('দ্রুত সেবা','Quick access'),style:Theme.of(context).textTheme.titleLarge),const SizedBox(height:12),
             Wrap(spacing:8,runSpacing:8,children:[for(final i in [8,0,5,4,9]) ActionChip(avatar:Icon(services[i].icon,size:19),label:Text(t(services[i].bn,services[i].en)),onPressed:()=>open(services[i]))]),
             const SizedBox(height:16),
