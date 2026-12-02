@@ -3,7 +3,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function admin() { return request.auth != null && request.auth.token.get('admin', false) == true; }
     function validListing() {
-      return request.resource.data.keys().hasOnly(['category','published','titleBn','titleEn','descriptionBn','descriptionEn','sourceUrl','updatedAt','expiresAt','checkedOn','subcategory','company','vacancies','experience','qualification','salary','locationBn','locationEn','eiin','mapQuery','routeBn','routeEn','imageUrl','imageCredit','imageSourceUrl','sourceType','applicationUrl','phone','bloodGroup','donorConsent','adultConfirmed'])
+      return request.resource.data.keys().hasOnly(['category','published','titleBn','titleEn','descriptionBn','descriptionEn','sourceUrl','updatedAt','expiresAt','checkedOn','subcategory','company','vacancies','experience','qualification','salary','locationBn','locationEn','eiin','schoolCode','mapQuery','routeBn','routeEn','imageUrl','imageCredit','imageSourceUrl','sourceType','applicationUrl','phone','bloodGroup','donorConsent','adultConfirmed'])
         && request.resource.data.category in ['Jobs','Economic zone','Healthcare','Emergency','Blood donation','Education','Agriculture','Contacts','Public services','Tourism']
         && request.resource.data.published is bool
         && request.resource.data.titleBn is string
@@ -24,6 +24,7 @@ service cloud.firestore {
         && (!('locationBn' in request.resource.data) || request.resource.data.locationBn is string)
         && (!('locationEn' in request.resource.data) || request.resource.data.locationEn is string)
         && (!('eiin' in request.resource.data) || request.resource.data.eiin is string)
+        && (!('schoolCode' in request.resource.data) || request.resource.data.schoolCode is string)
         && (!('mapQuery' in request.resource.data) || request.resource.data.mapQuery is string)
         && (!('routeBn' in request.resource.data) || request.resource.data.routeBn is string)
         && (!('routeEn' in request.resource.data) || request.resource.data.routeEn is string)
