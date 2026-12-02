@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
@@ -62,7 +63,8 @@ bool transportValid(Map<String,dynamic> r){
 }
 class TransportData{
  static Future<List<Map<String,dynamic>>>? _seed;
- static Future<List<Map<String,dynamic>>> get seed=>_seed??=_load();
+ static List<Map<String,dynamic>>? _loadedSeed;
+ static Future<List<Map<String,dynamic>>> get seed=>_loadedSeed!=null?SynchronousFuture(_loadedSeed!):(_seed??=_load().then((rows){_loadedSeed=rows;return rows;}));
  static Future<List<Map<String,dynamic>>> _load()async{final raw=jsonDecode(await rootBundle.loadString('data/transport-seed.json')) as List;return raw.map((v)=>Map<String,dynamic>.from(v as Map)).toList();}
  static List<Map<String,dynamic>>? cache(SharedPreferences prefs){try{final v=jsonDecode(prefs.getString('transport-cache-v1')??'null');return v is List?v.map((r)=>Map<String,dynamic>.from(r as Map)).toList():null;}catch(_){return null;}}
  static Future<void> save(SharedPreferences prefs,List<Map<String,dynamic>> rows)async{
