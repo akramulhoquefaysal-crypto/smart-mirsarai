@@ -18,6 +18,8 @@ class _DirectoryPageState extends State<DirectoryPage> {
   String query='', filter='', donorArea='';
   late final TextEditingController villageSearch=TextEditingController();
   List<Map<String,dynamic>>? lastTourism;
+  bool tourismMigrated=false;
+  late final Stream<DocumentSnapshot<Map<String,dynamic>>>? tourismStatus=connected&&widget.category=='Tourism'?FirebaseFirestore.instance.collection('directoryConfig').doc('tourism-v5').snapshots(includeMetadataChanges:true):null;
   @override void dispose(){villageSearch.dispose();super.dispose();}
   late final Stream<QuerySnapshot<Map<String,dynamic>>>? donorStream=connected&&widget.category=='Blood donation'?FirebaseFirestore.instance.collection('donorProfiles').where('published',isEqualTo:true).snapshots(includeMetadataChanges:true):null;
   final groups=<String,String>{'Administration':'প্রশাসন','Store & supply chain':'স্টোর ও সাপ্লাই চেইন','Quality control':'মান নিয়ন্ত্রণ','Production':'উৎপাদন','Engineering':'ইঞ্জিনিয়ারিং','HR':'মানবসম্পদ','Accounts':'হিসাব','School':'স্কুল','College':'কলেজ','School & college':'স্কুল ও কলেজ','Primary':'প্রাথমিক','Madrasa':'মাদ্রাসা','Lake & park':'লেক ও পার্ক'};
@@ -123,7 +125,8 @@ class _DirectoryPageState extends State<DirectoryPage> {
       ...filtered.map((r)=>widget.category=='Tourism'&&field(r,'id')!='tourism-directory'?tourismCard(r):widget.category=='Blood donation'&&field(r,'bloodGroup').isNotEmpty?donorCard(r):Column(children:[const Divider(height:1),if(widget.category=='Tourism'&&field(r,'imageUrl').isNotEmpty)Padding(padding:const EdgeInsets.only(top:12),child:photo(r,height:140)),ListTile(contentPadding:EdgeInsets.zero,title:Text(value(r,'title')),subtitle:Text([if(field(r,'eiin').isNotEmpty)'EIIN: '+field(r,'eiin'),if(field(r,'schoolCode').isNotEmpty)t('বিদ্যালয় কোড: ','School code: ')+field(r,'schoolCode'),if(group(r).isNotEmpty)groupName(group(r)),if(localized(r,'location').isNotEmpty)localized(r,'location'),value(r,'description')].join(' • '),maxLines:3,overflow:TextOverflow.ellipsis),trailing:const Icon(Icons.chevron_right),onTap:()=>details(r))]))
     ]);
   }
-  Widget online(List<Map<String,dynamic>> local)=>StreamBuilder<DocumentSnapshot<Map<String,dynamic>>>(stream:status,builder:(context,config){
+  Widget online(List<Map<String,dynamic>> local)=>widget.category=='Tourism'?StreamBuilder<DocumentSnapshot<Map<String,dynamic>>>(stream:tourismStatus,builder:(context,marker){if(marker.data?.exists==true)tourismMigrated=true;return liveDirectory(local);}):liveDirectory(local);
+  Widget liveDirectory(List<Map<String,dynamic>> local)=>StreamBuilder<DocumentSnapshot<Map<String,dynamic>>>(stream:status,builder:(context,config){
     if(config.data?.data()?['initialized']==true&&!initialized){
       initialized=true;
       widget.prefs.setBool('directoryInitialized',true);
@@ -135,13 +138,10 @@ class _DirectoryPageState extends State<DirectoryPage> {
       final remote=live.data!.docs.map((d)=>{'id':d.id,...d.data()}).toList();
       final cached=live.data!.metadata.isFromCache;
       if(widget.category=='Tourism'){
-        if(!cached&&remote.isNotEmpty)lastTourism=remote;
-        final current=remote.isNotEmpty?remote:lastTourism;
-        if(current==null||current.length<local.length){
-          final guide=<String,Map<String,dynamic>>{for(final r in local)field(r,'id'):r,for(final r in current??<Map<String,dynamic>>[])field(r,'id'):r};
-          return render(guide.values.toList(),t('পর্যটন গাইড • কিছু তথ্য সংরক্ষিত সংস্করণ থেকে দেখানো হচ্ছে। বর্তমান প্রবেশাধিকার নিশ্চিত করুন।','Tourism guide • some entries are from the bundled guide. Confirm current access.'));
-        }
-        return render(current,cached?t('সংরক্ষিত তথ্য','Cached information'):'');
+        if(!cached)lastTourism=remote;
+        final current=cached&&remote.isEmpty?lastTourism:remote;
+        final guide=DirectoryData.tourismDisplay(local,current,migrated:tourismMigrated);
+        return render(guide,(!tourismMigrated||cached)?t('পর্যটন গাইড • সংরক্ষিত তথ্য থাকতে পারে। বর্তমান প্রবেশাধিকার নিশ্চিত করুন।','Tourism guide • may include saved information. Confirm current access.'):'');
       }
       // Never display stale individual contact profiles from the offline cache.
       if(widget.category=='Blood donation' && cached){
