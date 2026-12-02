@@ -104,7 +104,6 @@ class _TransportPageState extends State<TransportPage>{
   const SizedBox(height:12),Text(t('ব্যবহারকারীর দেওয়া ভাড়া নিশ্চিত মূল্যতালিকা নয়। সময়সূচি ও সেবা বদলাতে পারে।','User-reported fares are not official price lists. Schedules and services may change.')),
   const SizedBox(height:12),FutureBuilder<List<Map<String,dynamic>>>(future:seed,builder:(context,s){if(s.hasError)return Text(t('তথ্য লোড হয়নি','Directory unavailable'));if(!s.hasData)return const DirectorySkeleton();return dataView(s.data!);})
  ]))));
- }
 }
 class TransportDetails extends StatelessWidget{
  final Map<String,dynamic> row;
