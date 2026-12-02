@@ -13,6 +13,8 @@ class AdminPage extends StatefulWidget {
 class _AdminPageState extends State<AdminPage> {
   final email=TextEditingController(), password=TextEditingController();
   bool busy=false,donorOnly=false;
+  String? tokenUid;
+  Future<IdTokenResult>? adminToken;
   String error='';
   @override void dispose(){email.dispose();password.dispose();super.dispose();}
   Future<void> login() async {
@@ -103,7 +105,8 @@ class _AdminPageState extends State<AdminPage> {
       TextField(controller:password,obscureText:true,decoration:const InputDecoration(labelText:'Password')),
       const SizedBox(height:16),FilledButton(onPressed:busy?null:login,child:Text(busy?'Signing in…':'Sign in')),Text(error)
     ])));
-    return FutureBuilder<IdTokenResult>(future:user.getIdTokenResult(true),builder:(context,token){
+    if(tokenUid!=user.uid){tokenUid=user.uid;adminToken=user.getIdTokenResult(true);}
+    return FutureBuilder<IdTokenResult>(future:adminToken,builder:(context,token){
       if(token.connectionState==ConnectionState.waiting)return const Center(child:CircularProgressIndicator());
       if(token.data?.claims?['admin']!=true)return Center(child:Column(mainAxisSize:MainAxisSize.min,children:[const Text('Administrator permission required.'),TextButton(onPressed:()=>FirebaseAuth.instance.signOut(),child:const Text('Sign out'))]));
       return Column(children:[
