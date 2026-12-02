@@ -19,14 +19,14 @@ class DirectoryPage extends StatefulWidget {
   @override State<DirectoryPage> createState()=>_DirectoryPageState();
 }
 class _DirectoryPageState extends State<DirectoryPage> {
-  String query='', filter='', donorArea='',locationFilter='',companyFilter='',experienceFilter='',salaryFilter='',deadlineFilter='';
+  String query='', filter='', donorArea='',locationFilter='',villageFilter='',unionFilter='',companyFilter='',experienceFilter='',salaryFilter='',deadlineFilter='';
   int displayLimit=30;
-  final searchController=TextEditingController(),locationController=TextEditingController(),companyController=TextEditingController(),experienceController=TextEditingController(),salaryController=TextEditingController();
+  final searchController=TextEditingController(),locationController=TextEditingController(),educationVillageController=TextEditingController(),unionController=TextEditingController(),companyController=TextEditingController(),experienceController=TextEditingController(),salaryController=TextEditingController();
   late final TextEditingController villageSearch=TextEditingController();
   List<Map<String,dynamic>>? lastTourism;
   bool tourismMigrated=false;
   late final Stream<DocumentSnapshot<Map<String,dynamic>>>? tourismStatus=connected&&widget.category=='Tourism'?FirebaseFirestore.instance.collection('directoryConfig').doc('tourism-v5').snapshots(includeMetadataChanges:true):null;
-  @override void dispose(){villageSearch.dispose();searchController.dispose();locationController.dispose();companyController.dispose();experienceController.dispose();salaryController.dispose();super.dispose();}
+  @override void dispose(){villageSearch.dispose();searchController.dispose();locationController.dispose();educationVillageController.dispose();unionController.dispose();companyController.dispose();experienceController.dispose();salaryController.dispose();super.dispose();}
   late final Stream<QuerySnapshot<Map<String,dynamic>>>? donorStream=connected&&widget.category=='Blood donation'?FirebaseFirestore.instance.collection('donorProfiles').where('published',isEqualTo:true).snapshots(includeMetadataChanges:true):null;
   final groups=<String,String>{'Administration':'প্রশাসন','Store & supply chain':'স্টোর ও সাপ্লাই চেইন','Quality control':'মান নিয়ন্ত্রণ','Production':'উৎপাদন','Engineering':'ইঞ্জিনিয়ারিং','HR':'মানবসম্পদ','Accounts':'হিসাব','School':'স্কুল','College':'কলেজ','School & college':'স্কুল ও কলেজ','Primary':'প্রাথমিক','Madrasa':'মাদ্রাসা','Lake & park':'লেক ও পার্ক'};
   String groupName(String key)=>widget.english?key:({
@@ -59,10 +59,10 @@ class _DirectoryPageState extends State<DirectoryPage> {
   Widget photo(Map<String,dynamic> row,{double height=190}){
     final url=field(row,'imageUrl');
     Widget missing()=>Container(height:height,width:double.infinity,color:Theme.of(context).colorScheme.surfaceContainerHighest,child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[const Icon(Icons.landscape_outlined,size:36),Text(t('ছবি পাওয়া যায়নি','Photo unavailable'))]));
-    Widget remote()=>url.startsWith('https://')?Image.network(url,width:double.infinity,height:height,fit:BoxFit.cover,errorBuilder:(_,__,___)=>missing()):missing();
+    Widget remote()=>url.startsWith('https://')?Image.network(url,width:double.infinity,height:height,fit:BoxFit.cover,cacheWidth:1000,errorBuilder:(_,__,___)=>missing()):missing();
     final id=field(row,'id');
     final known={'mahamaya','bawachara','muhuri','arshinagar','khaiyachara','ruposhi'};
-    return ClipRRect(borderRadius:BorderRadius.circular(8),child:known.contains(id)?Image.asset('assets/tourism/$id.jpg',width:double.infinity,height:height,fit:BoxFit.cover,errorBuilder:(_,__,___)=>remote()):remote());
+    return ClipRRect(borderRadius:BorderRadius.circular(8),child:known.contains(id)?Image.asset('assets/tourism/$id.jpg',width:double.infinity,height:height,fit:BoxFit.cover,cacheWidth:1000,errorBuilder:(_,__,___)=>remote()):remote());
   }
   void details(Map<String,dynamic> row) {
     final map=field(row,'mapQuery'),phone=field(row,'phone'),apply=field(row,'applicationUrl');
@@ -123,7 +123,7 @@ class _DirectoryPageState extends State<DirectoryPage> {
       return render([...rows,...fresh.where((r)=>phones.add(field(r,'phone')))],notice);
     });
   }
-  IconData listingIcon()=>const {'Jobs':Icons.work_outline,'Education':Icons.school_outlined,'Healthcare':Icons.local_hospital_outlined,'Public services':Icons.account_balance_outlined,'Economic zone':Icons.factory_outlined,'Emergency':Icons.emergency_outlined,'Agriculture':Icons.grass,'Contacts':Icons.phone_outlined,'Blood donation':Icons.bloodtype_outlined,'Tourism':Icons.landscape_outlined}[widget.category]??Icons.info_outline;
+  IconData listingIcon()=>const <String,IconData>{'Jobs':Icons.work_outline,'Education':Icons.school_outlined,'Healthcare':Icons.local_hospital_outlined,'Public services':Icons.account_balance_outlined,'Economic zone':Icons.factory_outlined,'Emergency':Icons.emergency,'Agriculture':Icons.grass,'Contacts':Icons.phone_outlined,'Blood donation':Icons.bloodtype_outlined,'Tourism':Icons.landscape_outlined}[widget.category]??Icons.info_outline;
   Widget listingCard(Map<String,dynamic> row){
    final cs=Theme.of(context).colorScheme;
    final loc=localized(row,'location'),kind=groupName(group(row)),company=field(row,'company'),eiin=field(row,'eiin'),school=field(row,'schoolCode');
@@ -139,7 +139,7 @@ class _DirectoryPageState extends State<DirectoryPage> {
     ])),const SizedBox(width:6),Icon(Icons.chevron_right,color:cs.primary,size:20)
    ]))));
   }
-  void clearFilters(){setState((){query='';filter='';donorArea='';locationFilter='';companyFilter='';experienceFilter='';salaryFilter='';deadlineFilter='';displayLimit=30;for(final c in [searchController,villageSearch,locationController,companyController,experienceController,salaryController])c.clear();});}
+  void clearFilters(){setState((){query='';filter='';donorArea='';locationFilter='';villageFilter='';unionFilter='';companyFilter='';experienceFilter='';salaryFilter='';deadlineFilter='';displayLimit=30;for(final c in [searchController,villageSearch,locationController,educationVillageController,unionController,companyController,experienceController,salaryController])c.clear();});}
   Widget filterInput(TextEditingController c,String label,ValueChanged<String> change)=>Padding(padding:const EdgeInsets.only(top:10),child:TextField(controller:c,decoration:InputDecoration(labelText:label),onChanged:(v)=>setState((){change(v);displayLimit=30;})));
   Widget render(List<Map<String,dynamic>> rows,String notice){
     final q=query.trim().toLowerCase();
@@ -148,6 +148,7 @@ class _DirectoryPageState extends State<DirectoryPage> {
     final options=<String>{if(widget.category=='Jobs')...jobDepartments,if(widget.category=='Education')...institutionTypes,if(widget.category=='Blood donation')...['A+','A-','B+','B-','AB+','AB-','O+','O-'],...available.map(group).where((g)=>g.isNotEmpty)}.toList();
     final filtered=available.where((r)=>(filter.isEmpty||group(r)==filter)
       &&containsAny(r,['area','village','villageBn','villageEn','union','unionBn','unionEn','locationBn','locationEn'],widget.category=='Blood donation'?donorArea:locationFilter)
+      &&containsAny(r,['village','villageBn','villageEn','locationBn','locationEn'],villageFilter)&&containsAny(r,['union','unionBn','unionEn','locationBn','locationEn'],unionFilter)
       &&containsAny(r,['company'],companyFilter)&&containsAny(r,['experience'],experienceFilter)&&containsAny(r,['salary'],salaryFilter)
       &&(deadlineFilter.isEmpty||deadline(r).startsWith(deadlineFilter))
       &&(containsAny(r,['titleBn','titleEn','descriptionBn','descriptionEn','eiin','schoolCode','locationBn','locationEn','company','bloodGroup','subcategory','experience','salary','qualification'],q)||groupName(group(r)).toLowerCase().contains(q))).toList();
@@ -160,6 +161,7 @@ class _DirectoryPageState extends State<DirectoryPage> {
       if(widget.category=='Blood donation')filterInput(villageSearch,t('গ্রামের নাম','Village name'),(v)=>donorArea=v),
       if(widget.category!='Blood donation')ExpansionTile(tilePadding:EdgeInsets.zero,title:Text(t('বিস্তারিত ফিল্টার','More filters')),leading:const Icon(Icons.tune),children:[
        filterInput(locationController,t('গ্রাম / ইউনিয়ন / এলাকা','Village / union / area'),(v)=>locationFilter=v),
+       if(widget.category=='Education')...[filterInput(educationVillageController,t('গ্রাম','Village'),(v)=>villageFilter=v),filterInput(unionController,t('ইউনিয়ন','Union'),(v)=>unionFilter=v)],
        if(widget.category=='Jobs')...[
         filterInput(companyController,t('কোম্পানি','Company'),(v)=>companyFilter=v),
         filterInput(experienceController,t('অভিজ্ঞতা','Experience'),(v)=>experienceFilter=v),
