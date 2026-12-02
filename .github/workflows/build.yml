@@ -83,6 +83,8 @@ jobs:
               p.mkdir(exist_ok=True)
               (p/'styles.xml').write_text('<resources><style name="LaunchTheme" parent="android:style/Theme.Material.Light.NoActionBar"><item name="android:windowSplashScreenBackground">'+hexcolor+'</item><item name="android:windowSplashScreenAnimatedIcon">@drawable/smart_splash</item><item name="android:windowBackground">@drawable/launch_background</item></style></resources>')
           PY
+      - name: Bundle licensed tourism photos
+        run: python3 scripts/fetch-tourism-photos.py
       - name: Restore dependencies
         run: flutter pub get
       - name: Analyze Dart code
