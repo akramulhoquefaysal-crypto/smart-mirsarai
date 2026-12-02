@@ -97,6 +97,11 @@ class _DirectoryPageState extends State<DirectoryPage> {
       if(live.hasError||!live.hasData)return initialized?render([],t('লাইভ তথ্য আপাতত পাওয়া যাচ্ছে না।','Live directory temporarily unavailable.')):render(local,fallback);
       final remote=live.data!.docs.map((d)=>{'id':d.id,...d.data()}).toList();
       final cached=live.data!.metadata.isFromCache;
+      // Never display stale individual contact profiles from the offline cache.
+      if(widget.category=='Blood donation' && cached){
+        final organizations=remote.where((r)=>field(r,'bloodGroup').isEmpty&&field(r,'phone').isEmpty).toList();
+        return render(organizations,t('রক্তদাতার ব্যক্তিগত যোগাযোগ দেখতে লাইভ সংযোগ প্রয়োজন।','A live connection is required to display individual donor contacts.'));
+      }
       if(initialized)return render(remote,cached?t('অফলাইন ক্যাশ • তথ্য পুরোনো হতে পারে।','Cached directory • information may be outdated.'):'');
       final merged=<String,Map<String,dynamic>>{for(final r in local)r['id'].toString():r,for(final r in remote)r['id'].toString():r};
       return render(merged.values.toList(),fallback);
