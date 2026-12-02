@@ -67,7 +67,7 @@ class _SmartAppState extends State<SmartApp> {
   ThemeData theme(Brightness b) {
     final base=ThemeData(useMaterial3:true,colorScheme:ColorScheme.fromSeed(seedColor:Brand.green,brightness:b));
     final fonts=english?base.textTheme.apply(fontFamily:'Manrope'):base.textTheme.apply(fontFamily:'HindSiliguri');
-    return base.copyWith(scaffoldBackgroundColor:b==Brightness.light?Brand.cream:const Color(0xFF141C18),textTheme:fonts,appBarTheme:AppBarTheme(backgroundColor:b==Brightness.light?Brand.cream:const Color(0xFF141C18),elevation:0,scrolledUnderElevation:0),navigationBarTheme:NavigationBarThemeData(elevation:0,backgroundColor:b==Brightness.light?Brand.cream:const Color(0xFF141C18)));
+    return base.copyWith(cardTheme:CardThemeData(elevation:0,margin:const EdgeInsets.only(bottom:12),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12),side:BorderSide(color:base.colorScheme.outlineVariant))),inputDecorationTheme:InputDecorationTheme(border:OutlineInputBorder(borderRadius:BorderRadius.circular(10)),contentPadding:const EdgeInsets.symmetric(horizontal:14,vertical:14)),filledButtonTheme:FilledButtonThemeData(style:FilledButton.styleFrom(minimumSize:const Size(0,46),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(10)))),scaffoldBackgroundColor:b==Brightness.light?Brand.cream:const Color(0xFF141C18),textTheme:fonts,appBarTheme:AppBarTheme(backgroundColor:b==Brightness.light?Brand.cream:const Color(0xFF141C18),elevation:0,scrolledUnderElevation:0),navigationBarTheme:NavigationBarThemeData(elevation:0,backgroundColor:b==Brightness.light?Brand.cream:const Color(0xFF141C18)));
   }
   @override Widget build(BuildContext context)=>MaterialApp(
     title:Brand.name,debugShowCheckedModeBanner:false,
