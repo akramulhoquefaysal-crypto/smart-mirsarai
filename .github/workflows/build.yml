@@ -1,4 +1,4 @@
-name: Android 1.5 premium verification
+name: Android 1.6 weather verification
 on:
   workflow_dispatch:
   pull_request:
@@ -12,6 +12,8 @@ on:
       - 'data/**'
       - 'test/**'
       - 'scripts/**'
+      - 'weather-functions/**'
+      - 'firebase.json'
       - 'firestore.rules'
       - '.github/workflows/build.yml'
 permissions:
@@ -29,6 +31,14 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Weather backend logic tests
+        run: node --test weather-functions/logic.test.mjs
+      - name: Live weather API contract diagnostic (read only)
+        continue-on-error: true
+        run: node weather-functions/live-smoke.mjs
       - name: Generate Android scaffold
         env:
           FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
