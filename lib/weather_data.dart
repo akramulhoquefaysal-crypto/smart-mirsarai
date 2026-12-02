@@ -38,6 +38,7 @@ bool validForecast(Map<String,dynamic> data,DateTime now){
  for(final k in forecastHourly.split(',')){if(h[k] is! List||(h[k] as List).length!=times.length)return false;}
  for(final k in forecastDaily.split(',')){if(d[k] is! List||(d[k] as List).length!=days.length)return false;}
  if(!times.every((v)=>epoch(v)!=null)||!days.every((v)=>epoch(v)!=null))return false;
+ for(var i=1;i<times.length;i++){if(epoch(times[i])!.difference(epoch(times[i-1])!)!=const Duration(hours:1))return false;}
  final next=times.where((v)=>epoch(v)!.isAfter(now)).length;
  return next>=24;
 }
@@ -104,10 +105,10 @@ List<QuakeEvent> parseQuakes(Map<String,dynamic> data,{double radius=500}){
   final v=obj(f),p=obj(v['properties']),g=obj(v['geometry']),coords=g['coordinates'];
   if(coords is! List||coords.length<3)continue;
   final lat=number(coords[1]),lon=number(coords[0]),depth=number(coords[2]),mag=number(p['mag']),time=number(p['time']),updated=number(p['updated']);
-  if([lat,lon,depth,mag,time,updated].contains(null)||lat!.abs()>90||lon!.abs()>180||time!<=0||time>4102444800000||updated!<=0||updated>4102444800000)continue;
+  if(lat==null||lon==null||depth==null||mag==null||time==null||updated==null||lat.abs()>90||lon.abs()>180||time<=0||time>4102444800000||updated<=0||updated>4102444800000)continue;
   final dist=distanceKm(weatherPlaces.first.lat,weatherPlaces.first.lon,lat.toDouble(),lon.toDouble());
-  final url=Uri.tryParse(p['url']?.toString()??'');if(dist>radius||mag!<2.5||url==null||url.scheme!='https'||url.host!='earthquake.usgs.gov')continue;
-  result.add(QuakeEvent(v['id']?.toString()??'',p['place']?.toString()??'—',p['status']?.toString()??'unknown',url.toString(),mag.toDouble(),depth!.toDouble(),dist,DateTime.fromMillisecondsSinceEpoch(time.toInt(),isUtc:true),DateTime.fromMillisecondsSinceEpoch(updated.toInt(),isUtc:true)));
+  final url=Uri.tryParse(p['url']?.toString()??'');if(dist>radius||mag<2.5||url==null||url.scheme!='https'||url.host!='earthquake.usgs.gov')continue;
+  result.add(QuakeEvent(v['id']?.toString()??'',p['place']?.toString()??'—',p['status']?.toString()??'unknown',url.toString(),mag.toDouble(),depth.toDouble(),dist,DateTime.fromMillisecondsSinceEpoch(time.toInt(),isUtc:true),DateTime.fromMillisecondsSinceEpoch(updated.toInt(),isUtc:true)));
  }
  result.sort((a,b)=>b.occurred.compareTo(a.occurred));return result;
 }
