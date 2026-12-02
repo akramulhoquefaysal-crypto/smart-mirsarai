@@ -44,8 +44,11 @@ class _DirectoryPageState extends State<DirectoryPage> {
   Widget info(String label,String val)=>val.isEmpty?const SizedBox.shrink():Padding(padding:const EdgeInsets.only(bottom:12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(label,style:Theme.of(context).textTheme.labelMedium),const SizedBox(height:4),SelectableText(val)]));
   Widget photo(Map<String,dynamic> row,{double height=190}){
     final url=field(row,'imageUrl');
-    if(!url.startsWith('https://'))return const SizedBox.shrink();
-    return ClipRRect(borderRadius:BorderRadius.circular(8),child:Image.network(url,width:double.infinity,height:height,fit:BoxFit.cover,errorBuilder:(_,__,___)=>SizedBox(height:height,child:Center(child:Text(t('ছবি লোড হয়নি','Photo unavailable'))))));
+    Widget missing()=>Container(height:height,width:double.infinity,color:Theme.of(context).colorScheme.surfaceContainerHighest,child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[const Icon(Icons.landscape_outlined,size:36),Text(t('ছবি পাওয়া যায়নি','Photo unavailable'))]));
+    Widget remote()=>url.startsWith('https://')?Image.network(url,width:double.infinity,height:height,fit:BoxFit.cover,errorBuilder:(_,__,___)=>missing()):missing();
+    final id=field(row,'id');
+    final known={'mahamaya','bawachara','muhuri','arshinagar','khaiyachara','ruposhi'};
+    return ClipRRect(borderRadius:BorderRadius.circular(8),child:known.contains(id)?Image.asset('assets/tourism/$id.jpg',width:double.infinity,height:height,fit:BoxFit.cover,errorBuilder:(_,__,___)=>remote()):remote());
   }
   void details(Map<String,dynamic> row) {
     final map=field(row,'mapQuery'),phone=field(row,'phone'),apply=field(row,'applicationUrl');
@@ -75,6 +78,13 @@ class _DirectoryPageState extends State<DirectoryPage> {
       if(field(row,'sourceUrl').startsWith('https://'))OutlinedButton.icon(onPressed:()=>source(field(row,'sourceUrl')),icon:const Icon(Icons.open_in_new),label:Text(t('মূল তথ্যসূত্র','Original source')))
     ]))));
   }
+  Widget tourismCard(Map<String,dynamic> row)=>Card(clipBehavior:Clip.antiAlias,margin:const EdgeInsets.only(bottom:16),child:InkWell(onTap:()=>details(row),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    photo(row,height:190),Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Text(value(row,'title'),style:Theme.of(context).textTheme.titleLarge),
+      const SizedBox(height:6),Text(localized(row,'location')),const SizedBox(height:8),Text(value(row,'description'),maxLines:3,overflow:TextOverflow.ellipsis),
+      const SizedBox(height:10),Text(t('বিস্তারিত দেখুন','View details'),style:TextStyle(color:Theme.of(context).colorScheme.primary))
+    ]))
+  ])));
   Widget donorCard(Map<String,dynamic> row){
     final cs=Theme.of(context).colorScheme;
     final number=field(row,'phone');
@@ -108,7 +118,7 @@ class _DirectoryPageState extends State<DirectoryPage> {
       Text('${filtered.length} '+t('টি তথ্য','listings'),style:Theme.of(context).textTheme.labelLarge),
       const SizedBox(height:8),
       if(filtered.isEmpty)Text(t('কোনো প্রকাশিত তথ্য পাওয়া যায়নি।','No published listings found.')),
-      ...filtered.map((r)=>widget.category=='Blood donation'&&field(r,'bloodGroup').isNotEmpty?donorCard(r):Column(children:[const Divider(height:1),if(widget.category=='Tourism'&&field(r,'imageUrl').isNotEmpty)Padding(padding:const EdgeInsets.only(top:12),child:photo(r,height:140)),ListTile(contentPadding:EdgeInsets.zero,title:Text(value(r,'title')),subtitle:Text([if(field(r,'eiin').isNotEmpty)'EIIN: '+field(r,'eiin'),if(field(r,'schoolCode').isNotEmpty)t('বিদ্যালয় কোড: ','School code: ')+field(r,'schoolCode'),if(group(r).isNotEmpty)groupName(group(r)),if(localized(r,'location').isNotEmpty)localized(r,'location'),value(r,'description')].join(' • '),maxLines:3,overflow:TextOverflow.ellipsis),trailing:const Icon(Icons.chevron_right),onTap:()=>details(r))]))
+      ...filtered.map((r)=>widget.category=='Tourism'&&field(r,'id')!='tourism-directory'?tourismCard(r):widget.category=='Blood donation'&&field(r,'bloodGroup').isNotEmpty?donorCard(r):Column(children:[const Divider(height:1),if(widget.category=='Tourism'&&field(r,'imageUrl').isNotEmpty)Padding(padding:const EdgeInsets.only(top:12),child:photo(r,height:140)),ListTile(contentPadding:EdgeInsets.zero,title:Text(value(r,'title')),subtitle:Text([if(field(r,'eiin').isNotEmpty)'EIIN: '+field(r,'eiin'),if(field(r,'schoolCode').isNotEmpty)t('বিদ্যালয় কোড: ','School code: ')+field(r,'schoolCode'),if(group(r).isNotEmpty)groupName(group(r)),if(localized(r,'location').isNotEmpty)localized(r,'location'),value(r,'description')].join(' • '),maxLines:3,overflow:TextOverflow.ellipsis),trailing:const Icon(Icons.chevron_right),onTap:()=>details(r))]))
     ]);
   }
   Widget online(List<Map<String,dynamic>> local)=>StreamBuilder<DocumentSnapshot<Map<String,dynamic>>>(stream:status,builder:(context,config){
