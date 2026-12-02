@@ -3,7 +3,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function admin() { return request.auth != null && request.auth.token.get('admin', false) == true; }
     function validListing() {
-      return request.resource.data.keys().hasOnly(['category','published','titleBn','titleEn','descriptionBn','descriptionEn','sourceUrl','updatedAt','expiresAt','checkedOn'])
+      return request.resource.data.keys().hasOnly(['category','published','titleBn','titleEn','descriptionBn','descriptionEn','sourceUrl','updatedAt','expiresAt','checkedOn','subcategory','company','vacancies','experience','qualification','salary','locationBn','locationEn','eiin','mapQuery','routeBn','routeEn','imageUrl','imageCredit','imageSourceUrl','sourceType','applicationUrl','phone','bloodGroup','donorConsent','adultConfirmed'])
         && request.resource.data.category in ['Jobs','Economic zone','Healthcare','Emergency','Blood donation','Education','Agriculture','Contacts','Public services','Tourism']
         && request.resource.data.published is bool
         && request.resource.data.titleBn is string
@@ -13,7 +13,27 @@ service cloud.firestore {
         && request.resource.data.descriptionBn is string
         && request.resource.data.descriptionEn is string
         && request.resource.data.sourceUrl is string
-        && (!request.resource.data.published || request.resource.data.sourceUrl.matches('https://.+'))
+        && (!request.resource.data.published || request.resource.data.sourceUrl.matches('https://.+') || (request.resource.data.category == 'Blood donation' && request.resource.data.get('donorConsent',false) == true && request.resource.data.get('adultConfirmed',false) == true))
+        && (request.resource.data.category != 'Blood donation' || (request.resource.data.get('bloodGroup','') == '' && request.resource.data.get('phone','') == '') || (request.resource.data.get('donorConsent',false) == true && request.resource.data.get('adultConfirmed',false) == true && request.resource.data.get('bloodGroup','') in ['A+','A-','B+','B-','AB+','AB-','O+','O-']))
+        && (!('subcategory' in request.resource.data) || request.resource.data.subcategory is string)
+        && (!('company' in request.resource.data) || request.resource.data.company is string)
+        && (!('vacancies' in request.resource.data) || request.resource.data.vacancies is string)
+        && (!('experience' in request.resource.data) || request.resource.data.experience is string)
+        && (!('qualification' in request.resource.data) || request.resource.data.qualification is string)
+        && (!('salary' in request.resource.data) || request.resource.data.salary is string)
+        && (!('locationBn' in request.resource.data) || request.resource.data.locationBn is string)
+        && (!('locationEn' in request.resource.data) || request.resource.data.locationEn is string)
+        && (!('eiin' in request.resource.data) || request.resource.data.eiin is string)
+        && (!('mapQuery' in request.resource.data) || request.resource.data.mapQuery is string)
+        && (!('routeBn' in request.resource.data) || request.resource.data.routeBn is string)
+        && (!('routeEn' in request.resource.data) || request.resource.data.routeEn is string)
+        && (!('imageUrl' in request.resource.data) || request.resource.data.imageUrl is string)
+        && (!('imageCredit' in request.resource.data) || request.resource.data.imageCredit is string)
+        && (!('imageSourceUrl' in request.resource.data) || request.resource.data.imageSourceUrl is string)
+        && (!('sourceType' in request.resource.data) || request.resource.data.sourceType is string)
+        && (!('applicationUrl' in request.resource.data) || request.resource.data.applicationUrl is string)
+        && (!('phone' in request.resource.data) || request.resource.data.phone is string)
+        && (!('bloodGroup' in request.resource.data) || request.resource.data.bloodGroup is string)
         && request.resource.data.updatedAt is timestamp
         && (!('checkedOn' in request.resource.data) || request.resource.data.checkedOn is string)
         && (!('expiresAt' in request.resource.data) || request.resource.data.expiresAt == null || request.resource.data.expiresAt is timestamp)
