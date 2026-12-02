@@ -61,6 +61,7 @@ service cloud.firestore {
         || (admin() && validDonor() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['published','updatedAt']));
       allow delete: if admin() || (request.auth != null && request.auth.uid == uid);
     }
+    match /directoryConfig/tourism-v5 { allow get: if true; }
     match /directoryConfig/status {
       allow read: if true;
       allow write: if admin() && request.resource.data.keys().hasOnly(['initialized','updatedAt']) && request.resource.data.initialized == true && request.resource.data.updatedAt is timestamp;
