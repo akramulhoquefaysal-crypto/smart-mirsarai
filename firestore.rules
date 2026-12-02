@@ -14,7 +14,7 @@ service cloud.firestore {
         && request.resource.data.descriptionEn is string
         && request.resource.data.sourceUrl is string
         && (!request.resource.data.published || request.resource.data.sourceUrl.matches('https://.+') || (request.resource.data.category == 'Blood donation' && request.resource.data.get('donorConsent',false) == true && request.resource.data.get('adultConfirmed',false) == true))
-        && (request.resource.data.category != 'Blood donation' || (request.resource.data.get('bloodGroup','') == '' && request.resource.data.get('phone','') == '') || (request.resource.data.get('donorConsent',false) == true && request.resource.data.get('adultConfirmed',false) == true && request.resource.data.get('bloodGroup','') in ['A+','A-','B+','B-','AB+','AB-','O+','O-']))
+        && (request.resource.data.category != 'Blood donation' || (request.resource.data.get('bloodGroup','') == '' && request.resource.data.get('phone','') == '') || (request.resource.data.get('donorConsent',false) == true && request.resource.data.get('adultConfirmed',false) == true && request.resource.data.get('bloodGroup','') in ['A+','A-','B+','B-','AB+','AB-','O+','O-'] && request.resource.data.get('phone','').matches('01[0-9]{9}') && request.resource.data.get('locationBn','').size() > 0 && request.resource.data.get('locationEn','').size() > 0 && request.resource.data.get('mapQuery','') == ''))
         && (!('subcategory' in request.resource.data) || request.resource.data.subcategory is string)
         && (!('company' in request.resource.data) || request.resource.data.company is string)
         && (!('vacancies' in request.resource.data) || request.resource.data.vacancies is string)
