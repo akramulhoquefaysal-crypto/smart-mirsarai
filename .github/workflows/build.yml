@@ -54,12 +54,13 @@ jobs:
           PY
       - name: Generate launcher and native splash assets
         run: |
-          python3 -m pip install Pillow
+          python3 -m pip install Pillow cairosvg
           python3 - <<'PY'
-          import base64, io
+          import io
+          import cairosvg
           from pathlib import Path
           from PIL import Image
-          source = Image.open(io.BytesIO(base64.b64decode(Path('assets/logo.webp.b64').read_text()))).convert('RGB')
+          source = Image.open(io.BytesIO(cairosvg.svg2png(url='assets/logo.svg',output_width=1024,output_height=1024))).convert('RGB')
           color = source.getpixel((0,0))
           side = max(source.size)
           canvas = Image.new('RGB',(side,side),color)
@@ -85,17 +86,31 @@ jobs:
           PY
       - name: Bundle licensed tourism photos
         run: python3 scripts/fetch-tourism-photos.py
+      - name: Bundle licensed offline fonts
+        run: |
+          mkdir -p assets/fonts
+          for weight in Regular Medium SemiBold Bold; do
+            curl -fLsS --retry 3 "https://raw.githubusercontent.com/google/fonts/main/ofl/hindsiliguri/HindSiliguri-${weight}.ttf" -o "assets/fonts/HindSiliguri-${weight}.ttf"
+          done
+          curl -fLsS --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/manrope/Manrope%5Bwght%5D.ttf' -o assets/fonts/Manrope.ttf
+          curl -fLsS --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/hindsiliguri/OFL.txt -o assets/fonts/HindSiliguri-OFL.txt
+          curl -fLsS --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/manrope/OFL.txt -o assets/fonts/Manrope-OFL.txt
       - name: Restore dependencies
         run: flutter pub get
       - name: Analyze Dart code
         run: flutter analyze --no-fatal-infos --no-fatal-warnings lib
       - name: Run tests
         run: flutter test
-      - name: Build debug APK
+      - name: Build optimized per-ABI release APKs (test signing)
         env:
           FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
-        run: flutter build apk --debug --dart-define=FIREBASE_API_KEY="$FIREBASE_API_KEY"
+        run: flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64 --dart-define=FIREBASE_API_KEY="$FIREBASE_API_KEY"
+          ls -lh build/app/outputs/flutter-apk/*release.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Smart-Mirsarai-debug
-          path: build/app/outputs/flutter-apk/app-debug.apk
+          name: Smart-Mirsarai-arm64
+          path: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Smart-Mirsarai-arm32
+          path: build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
