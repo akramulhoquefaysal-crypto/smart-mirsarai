@@ -10,7 +10,7 @@ import 'health_appointments.dart';
 import 'premium_theme.dart';
 
 const healthIcons=<String,IconData>{
- 'government':Icons.local_hospital_outlined,'private':Icons.apartment_outlined,'clinic':Icons.medical_services_outlined,'community':Icons.groups_outlined,'union':Icons.location_city_outlined,'doctor':Icons.person_outline,'diagnostic':Icons.biotech_outlined,'ambulance':Icons.airport_shuttle_outlined,'pharmacy':Icons.local_pharmacy_outlined,'maternal':Icons.child_care_outlined,'notice':Icons.campaign_outlined,'emergency':Icons.emergency_outlined
+ 'government':Icons.local_hospital_outlined,'private':Icons.apartment_outlined,'clinic':Icons.medical_services_outlined,'community':Icons.groups_outlined,'union':Icons.location_city_outlined,'doctor':Icons.person_outline,'diagnostic':Icons.biotech_outlined,'ambulance':Icons.airport_shuttle_outlined,'pharmacy':Icons.local_pharmacy_outlined,'maternal':Icons.child_care_outlined,'notice':Icons.campaign_outlined,'emergency':Icons.emergency
 };
 Future<void> launchHealth(BuildContext context,Uri uri)async{
  try{if(await launchUrl(uri,mode:LaunchMode.externalApplication))return;}catch(_){}
