@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'notifications.dart';
-import 'admin.dart';
+import 'account.dart';
 import 'onboarding.dart';
 import 'brand_logo.dart';
 import 'directory_page.dart';
@@ -14,8 +14,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   const key = String.fromEnvironment('FIREBASE_API_KEY');
-  if (key.isNotEmpty) {
-    try {
+  try {
+    if(key.isEmpty){await Firebase.initializeApp();}else{
       await Firebase.initializeApp(options: const FirebaseOptions(
         apiKey: key,
         appId: '1:367750935783:android:bbaa90e11bc3b3ffd6de42',
@@ -23,9 +23,9 @@ void main() async {
         projectId: 'smart-mirsarai',
         storageBucket: 'smart-mirsarai.firebasestorage.app',
       ));
-    } catch (e) {
-      debugPrint('Firebase initialization failed');
     }
+  } catch (e) {
+    debugPrint('Firebase initialization failed: '+e.runtimeType.toString());
   }
   final prefs = await SharedPreferences.getInstance();
   runApp(SmartApp(prefs: prefs));
@@ -91,12 +91,13 @@ class _HomeState extends State<Home> {
   late Set<String> saved=(widget.prefs.getStringList('saved')??[]).toSet();
   String t(String bn,String en)=>widget.english?en:bn;
   void toggle(Service s){setState((){if(!saved.add(s.en))saved.remove(s.en);});widget.prefs.setStringList('saved',saved.toList());}
+  void account()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>AccountPage(english:widget.english,categories:services.map((s)=>s.en).toList())));
   void open(Service s)=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>DirectoryPage(category:s.en,title:t(s.bn,s.en),description:t(s.description,'Local directory information for '+s.en+'.'),index:services.indexOf(s)+1,english:widget.english,prefs:widget.prefs)));
   @override Widget build(BuildContext context){
     final cs=Theme.of(context).colorScheme;
     final visible=services.where((s)=>(tab!=1||saved.contains(s.en))&&(s.bn.contains(query)||s.en.toLowerCase().contains(query.toLowerCase()))).toList();
     return Scaffold(
-      appBar:AppBar(title:Row(children:[const BrandLogo(size:38),const SizedBox(width:10),Flexible(child:Text(Brand.name,overflow:TextOverflow.ellipsis,style:GoogleFonts.manrope(fontWeight:FontWeight.w700,fontSize:20,letterSpacing:-1)))]),actions:[IconButton(tooltip:t('ভাষা','Language'),onPressed:widget.onLanguage,icon:const Icon(Icons.translate)),IconButton(tooltip:t('থিম','Theme'),onPressed:widget.onTheme,icon:Icon(widget.dark?Icons.light_mode_outlined:Icons.dark_mode_outlined))]),
+      appBar:AppBar(title:Row(children:[const BrandLogo(size:38),const SizedBox(width:10),Flexible(child:Text(Brand.name,overflow:TextOverflow.ellipsis,style:GoogleFonts.manrope(fontWeight:FontWeight.w700,fontSize:20,letterSpacing:-1)))]),actions:[IconButton(tooltip:t('লগইন / অ্যাকাউন্ট','Login / account'),onPressed:account,icon:const Icon(Icons.person_outline))]),
       body:SafeArea(child:tab==2?ListView(padding:const EdgeInsets.all(20),children:[
         Text(t('সেটিংস','Settings'),style:Theme.of(context).textTheme.headlineMedium),
         SwitchListTile(title:Text(t('ইংরেজি ভাষা','English')),value:widget.english,onChanged:(_)=>widget.onLanguage()),
@@ -105,8 +106,9 @@ class _HomeState extends State<Home> {
         ListTile(leading:const Icon(Icons.privacy_tip_outlined),title:Text(t('গোপনীয়তা ও তথ্য','Privacy & information')),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Scaffold(appBar:AppBar(title:Text(t('গোপনীয়তা','Privacy'))),body:ListView(padding:const EdgeInsets.all(24),children:[
           Text(t('সাধারণ তথ্য দেখতে অ্যাকাউন্ট লাগে না। ভাষা, থিম ও সংরক্ষিত সেবা ফোনে থাকে। ঐচ্ছিক নোটিফিকেশন চালু করলে Firebase Cloud Messaging ডিভাইসের একটি নিবন্ধন টোকেন ব্যবহার করে। ব্যক্তিগত রক্তদাতা বা রোগীর তথ্য প্রকাশ করা হয় না। তথ্যসূত্রের বর্তমান অবস্থা যাচাই করুন।','No account is required to browse. Language, theme and saved categories are stored on your device. Optional notifications use a Firebase Cloud Messaging registration token. Private donor or patient data is not published. Confirm current information with its source.'))
         ]))))),
-        const ListTile(title:Text('Smart Mirsarai'),subtitle:Text('1.0.0 • Preview')),
-        if(Firebase.apps.isNotEmpty) ListTile(leading:const Icon(Icons.admin_panel_settings_outlined),title:Text(t('অ্যাডমিন প্যানেল','Admin dashboard')),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>AdminPage(categories:services.map((s)=>s.en).toList()))))
+        const ListTile(title:Text('Smart Mirsarai'),subtitle:Text('1.1.0 • Preview')),
+        ListTile(leading:const Icon(Icons.person_outline),title:Text(t('লগইন ও অ্যাডমিন প্যানেল','Login & admin dashboard')),onTap:account),
+        ListTile(title:Text(t('Firebase সংযোগ','Firebase connection')),subtitle:Text(Firebase.apps.isEmpty?t('কনফিগারেশন অনুপলব্ধ','Configuration unavailable'):t('প্রাথমিক সংযোগ তৈরি হয়েছে','Initialized (live access not yet verified)')))
       ]):CustomScrollView(slivers:[
         SliverPadding(padding:const EdgeInsets.all(20),sliver:SliverList.list(children:[
           if(tab==0)...[
