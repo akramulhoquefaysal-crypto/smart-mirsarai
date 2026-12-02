@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:share_plus/share_plus.dart';
 import 'health_data.dart';
+import 'healthcare_map.dart';
 import 'health_appointments.dart';
 import 'premium_theme.dart';
 
@@ -104,6 +105,7 @@ class _HealthcarePageState extends State<HealthcarePage>{
     Text(t('নির্দিষ্ট পরীক্ষার প্রাপ্যতা নিশ্চিত না হলে তালিকায় দেখানো হয় না।','Tests are not inferred from the facility name.'))
    ],
    Row(children:[Expanded(child:Text('${filtered.length} '+t('টি তথ্য','listings'),style:Theme.of(context).textTheme.labelLarge)),TextButton(onPressed:reset,child:Text(t('রিসেট','Reset')))]),
+   if(healthMapPoints(filtered).isNotEmpty)OutlinedButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>HealthcareMapPage(english:widget.english,records:filtered))),icon:const Icon(Icons.map_outlined),label:Text(t('যাচাইকৃত অবস্থান ম্যাপে','Verified locations on map'))),
    if(filtered.isEmpty)Card(child:Padding(padding:const EdgeInsets.all(20),child:Column(children:[const Icon(Icons.search_off,size:34),const SizedBox(height:8),Text(t('এই ফিল্টারে প্রকাশিত তথ্য নেই।','No published records for these filters.')),TextButton(onPressed:reset,child:Text(t('ফিল্টার মুছুন','Clear filters')))]))),
    for(final r in filtered.take(limit))card(r),
    if(filtered.length>limit)OutlinedButton(onPressed:()=>setState(()=>limit+=30),child:Text(t('আরও দেখুন','Show more')))
