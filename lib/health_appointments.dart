@@ -53,9 +53,10 @@ class HealthAppointmentsPage extends StatelessWidget{
   final user=Firebase.apps.isEmpty?null:FirebaseAuth.instance.currentUser;
   if(user==null)return Scaffold(appBar:AppBar(title:Text(t('অ্যাপয়েন্টমেন্ট','Appointments'))),body:Center(child:Text(t('লগইন করুন','Sign in first'))));
   final query=FirebaseFirestore.instance.collection('healthAppointments').where(providerId==null?'uid':'providerId',isEqualTo:providerId??user.uid).limit(100);
-  return Scaffold(appBar:AppBar(title:Text(t('অ্যাপয়েন্টমেন্ট অনুরোধ','Appointment requests'))),body:StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(stream:query.snapshots(),builder:(context,s){
+  return Scaffold(appBar:AppBar(title:Text(t('অ্যাপয়েন্টমেন্ট অনুরোধ','Appointment requests')),actions:[if(providerId==null)FutureBuilder<IdTokenResult>(future:user.getIdTokenResult(),builder:(ctx,token){final p=token.data?.claims?['healthFacility'];return p is String&&p.isNotEmpty?IconButton(tooltip:t('প্রতিষ্ঠানের অনুরোধ','Institution requests'),onPressed:()=>Navigator.push(ctx,MaterialPageRoute(builder:(_)=>HealthAppointmentsPage(english:english,providerId:p))),icon:const Icon(Icons.assignment_outlined)):const SizedBox.shrink();})]),body:StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(stream:query.snapshots(includeMetadataChanges:true),builder:(context,s){
    if(s.hasError)return Center(child:Text(t('অনুমতি বা সংযোগ যাচাই করুন','Check permissions or connection')));
    if(!s.hasData)return const Center(child:CircularProgressIndicator());
+   if(s.data!.metadata.isFromCache)return Center(child:Text(t('ব্যক্তিগত অনুরোধ দেখতে লাইভ সংযোগ প্রয়োজন','A live connection is required to view private requests')));
    if(s.data!.docs.isEmpty)return Center(child:Text(t('কোনো অনুরোধ নেই','No requests')));
    return ListView(padding:const EdgeInsets.all(20),children:[Text(t('শুধু প্রতিষ্ঠানের অনুমোদন পেলে নিশ্চিত। জরুরি সেবার বিকল্প নয়।','Only confirmed when approved by the participating institution. Not for emergencies.')),
    for(final d in s.data!.docs)Builder(builder:(context){final r=d.data(),status=hv(r,'status');return Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
