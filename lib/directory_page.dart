@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'directory.dart';
@@ -155,7 +154,7 @@ class _DirectoryPageState extends State<DirectoryPage> {
     });
   });
   @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(widget.title)),body:SafeArea(child:ListView(padding:const EdgeInsets.all(24),children:[
-    Text('${widget.index.toString().padLeft(2,'0')} / DIRECTORY',style:GoogleFonts.manrope(fontSize:12,fontWeight:FontWeight.w700,color:Theme.of(context).colorScheme.primary)),
+    Text('${widget.index.toString().padLeft(2,'0')} / DIRECTORY',style:TextStyle(fontFamily:'Manrope',fontSize:12,fontWeight:FontWeight.w700,color:Theme.of(context).colorScheme.primary)),
     const SizedBox(height:16),Text(widget.title,style:Theme.of(context).textTheme.headlineMedium),const SizedBox(height:8),Text(widget.description),const SizedBox(height:24),
     if(widget.category=='Blood donation')...[
       FilledButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>DonorRegistrationPage(english:widget.english))),icon:const Icon(Icons.person_add_alt_1),label:Text(t('রক্তদাতা হিসেবে নিবন্ধন / আপডেট','Register / update donor profile'))),
