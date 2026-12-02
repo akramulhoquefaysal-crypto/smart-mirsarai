@@ -34,7 +34,7 @@ class _AccountPageState extends State<AccountPage>{
       if(snapshot.connectionState==ConnectionState.waiting)return const Center(child:CircularProgressIndicator());
       final user=snapshot.data;
       return ListView(padding:const EdgeInsets.all(24),children:[
-        const Center(child:BrandLogo(size:96)),const SizedBox(height:24),
+        const Center(child:BrandLogo(size:104)),const SizedBox(height:24),
         Text('Smart Mirsarai',textAlign:TextAlign.center,style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w700)),
         Text(user==null?(register?t('অ্যাকাউন্ট তৈরি করুন','Create account'):t('লগইন করুন','Sign in')):t('অ্যাকাউন্ট','Account'),style:Theme.of(context).textTheme.headlineMedium),
         const SizedBox(height:16),
@@ -45,6 +45,7 @@ class _AccountPageState extends State<AccountPage>{
           const SizedBox(height:16),FilledButton(onPressed:busy?null:()=>signIn(),child:Text(register?t('অ্যাকাউন্ট তৈরি','Create account'):t('লগইন','Sign in'))),TextButton(onPressed:busy?null:()=>setState((){register=!register;message='';}),child:Text(register?t('আগেই অ্যাকাউন্ট আছে? লগইন','Already registered? Sign in'):t('নতুন অ্যাকাউন্ট তৈরি করুন','Create a new account'))),TextButton(onPressed:busy?null:()=>signIn(reset:true),child:Text(t('পাসওয়ার্ড ভুলে গেছেন?','Forgot password?'))),Text(message),if(widget.onGuest!=null)OutlinedButton(onPressed:widget.onGuest,child:Text(t('অতিথি হিসেবে জরুরি ও সাধারণ সেবা দেখুন','Browse public and emergency services as guest')))
         ]else...[
           Text(user.email??''),const SizedBox(height:16),
+          if(!user.emailVerified)OutlinedButton(onPressed:busy?null:()async{try{await user.sendEmailVerification();if(mounted)setState(()=>message=t('যাচাইকরণ ইমেইল পাঠানো হয়েছে।','Verification email sent.'));}catch(_){if(mounted)setState(()=>message=t('ইমেইল পাঠানো যায়নি।','Unable to send email.'));}},child:Text(t('ইমেইল যাচাই করুন','Verify email'))),Text(message),
           FutureBuilder<IdTokenResult>(future:user.getIdTokenResult(),builder:(context,token)=>token.data?.claims?['admin']==true?FilledButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>AdminPage(categories:widget.categories))),icon:const Icon(Icons.admin_panel_settings_outlined),label:Text(t('অ্যাডমিন প্যানেল','Admin dashboard'))):const SizedBox.shrink()),
           OutlinedButton(onPressed:()=>FirebaseAuth.instance.signOut(),child:Text(t('লগআউট','Sign out')))
         ]

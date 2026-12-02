@@ -61,6 +61,88 @@ service cloud.firestore {
         || (admin() && validDonor() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['published','updatedAt']));
       allow delete: if admin() || (request.auth != null && request.auth.uid == uid);
     }
+    // Server-only writes. No client access to delivery state or reviewed warning intake.
+    match /weatherPublic/{id} { allow read: if id == 'forecast'; }
+    match /weatherAlerts/{id} { allow read: if true; }
+    // Healthcare directory: isolated from listings/donorProfiles and weather.
+    function signedVerified() { return request.auth != null && request.auth.token.get('email_verified',false) == true; }
+    function validHealth() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['category','kind','titleBn','titleEn','descriptionBn','descriptionEn','locationBn','locationEn','village','union','phone','phoneVerified','emergencyPhone','emergencyPhoneVerified','services','servicesBn','departments','tests','hours','specialty','workplace','qualification','chamber','schedule','fee','organizer','eventTime','registration','sourceUrl','extraSourceUrl','website','facebook','sourceType','checkedOn','registryId','secondaryRegistryId','mapPlaceId','latitude','longitude','alsoKinds','ambulanceListed','verification','published','expiresAt','appointmentEnabled','appointmentProviderId','updatedAt','auditId'])
+        && d.category == 'Healthcare'
+        && d.kind in ['government','private','clinic','community','union','doctor','diagnostic','ambulance','pharmacy','maternal','notice','emergency']
+        && d.titleBn is string && d.titleBn.size() > 0 && d.titleBn.size() <= 200
+        && d.titleEn is string && d.titleEn.size() > 0 && d.titleEn.size() <= 200
+        && d.descriptionBn is string && d.descriptionBn.size() <= 1800
+        && d.descriptionEn is string && d.descriptionEn.size() <= 1800
+        && d.sourceUrl is string && d.sourceUrl.size() <= 1000 && d.sourceUrl.matches('https://.+')
+        && d.checkedOn is string && d.checkedOn.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && d.verification in ['Verified','Cross-Checked','Unverified','Pending']
+        && d.published is bool && (!d.published || d.verification != 'Pending')
+        && (!d.published || d.get('phone','')=='' || d.get('phoneVerified',false)==true)
+        && (!d.published || d.get('emergencyPhone','')=='' || d.get('emergencyPhoneVerified',false)==true)
+        && d.get('phoneVerified',false) is bool
+        && (!d.get('phoneVerified',false) || (d.verification in ['Verified','Cross-Checked'] && d.get('phone','').matches('999|16163|16263|01[0-9]{9}|[+]8801[0-9]{9}|0[0-9]{7,10}')))
+        && d.get('emergencyPhoneVerified',false) is bool
+        && (!d.get('emergencyPhoneVerified',false) || (d.verification in ['Verified','Cross-Checked'] && d.get('emergencyPhone','').matches('999|16163|16263|01[0-9]{9}|[+]8801[0-9]{9}|0[0-9]{7,10}')))
+        && (d.get('latitude',null)==null && d.get('longitude',null)==null || (d.latitude is number && d.longitude is number && d.latitude >= 22.55 && d.latitude <= 23.05 && d.longitude >= 91.2 && d.longitude <= 91.85))
+        && (d.get('alsoKinds',[]) is list && d.get('alsoKinds',[]).hasOnly(['government','private','clinic','community','union','doctor','diagnostic','ambulance','pharmacy','maternal','notice','emergency']))
+        && d.get('appointmentEnabled',false) is bool
+        && d.get('appointmentProviderId','') is string
+        && (d.get('expiresAt',null)==null || d.expiresAt is timestamp)
+        && d.updatedAt == request.time
+        && d.auditId is string && d.auditId.size() > 0 && d.auditId.size() <= 100;
+    }
+    function pairedAudit(id) {
+      let auditPath = /databases/$(database)/documents/healthDirectory/$(id)/audit/$(request.resource.data.auditId);
+      return !exists(auditPath) && existsAfter(auditPath) && getAfter(auditPath).data.actor == request.auth.uid && getAfter(auditPath).data.at == request.time;
+    }
+    match /healthConfig/v1 { allow get: if true; }
+    match /healthDirectory/{id} {
+      allow read: if admin() || resource.data.published == true;
+      allow create: if admin() && validHealth() && request.resource.data.get('appointmentEnabled',false)==false && request.resource.data.get('appointmentProviderId','')=='' && pairedAudit(id);
+      allow update: if admin() && validHealth() && request.resource.data.get('appointmentEnabled',false)==resource.data.get('appointmentEnabled',false) && request.resource.data.get('appointmentProviderId','')==resource.data.get('appointmentProviderId','') && pairedAudit(id);
+      // Archive instead of deleting source records and audit history.
+      match /audit/{auditId} {
+        allow read: if admin();
+        allow create: if admin() && request.resource.data.keys().hasOnly(['action','actor','before','after','at']) && request.resource.data.action in ['create','edit','archive'] && request.resource.data.actor==request.auth.uid && request.resource.data.before is map && request.resource.data.after is map && request.resource.data.at==request.time && getAfter(/databases/$(database)/documents/healthDirectory/$(id)).data.auditId==auditId && getAfter(/databases/$(database)/documents/healthDirectory/$(id)).data.updatedAt==request.time;
+      }
+    }
+    match /healthReports/{reportId} {
+      allow read: if admin() || (request.auth != null && resource.data.uid==request.auth.uid);
+      allow create: if signedVerified()
+        && request.resource.data.keys().hasOnly(['uid','facilityId','reason','status','createdAt'])
+        && request.resource.data.uid==request.auth.uid
+        && request.resource.data.facilityId is string && request.resource.data.facilityId.matches('[a-zA-Z0-9_-]{1,100}')
+        && reportId==request.auth.uid+'_'+request.resource.data.facilityId
+        && request.resource.data.reason in ['Incorrect phone','Closed facility','Incorrect address','Outdated schedule','Incorrect services','Duplicate listing']
+        && request.resource.data.status=='pending' && request.resource.data.createdAt==request.time
+        && get(/databases/$(database)/documents/healthDirectory/$(request.resource.data.facilityId)).data.published==true;
+      allow update: if admin() && resource.data.status=='pending' && request.resource.data.status in ['reviewed','dismissed'] && request.resource.data.reviewedAt==request.time && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','reviewedAt']);
+    }
+    function appointmentOwner() { return signedVerified() && resource.data.uid==request.auth.uid; }
+    function appointmentOperator() { return signedVerified() && request.auth.token.get('healthFacility','')!='' && request.auth.token.get('healthFacility','')==resource.data.providerId; }
+    function validAppointment() {
+      let d=request.resource.data;
+      let doctor=get(/databases/$(database)/documents/healthDirectory/$(d.doctorId)).data;
+      return d.keys().hasOnly(['uid','doctorId','providerId','requesterName','phone','preferredDate','adultOrGuardian','consent','status','createdAt','updatedAt'])
+        && d.uid==request.auth.uid && d.doctorId is string && d.providerId is string && d.providerId.size()>0
+        && doctor.published==true && doctor.kind=='doctor' && doctor.verification in ['Verified','Cross-Checked'] && doctor.appointmentEnabled==true && doctor.appointmentProviderId==d.providerId && doctor.get('schedule','').size()>0
+        && d.requesterName is string && d.requesterName.size()>0 && d.requesterName.size()<=80
+        && d.phone is string && d.phone.matches('01[0-9]{9}')
+        && d.preferredDate is timestamp && d.preferredDate>=request.time && d.preferredDate<=request.time+duration.value(61,'d')
+        && d.adultOrGuardian==true && d.consent==true && d.status=='requested'
+        && d.createdAt==request.time && d.updatedAt==request.time;
+    }
+    match /healthAppointments/{id} {
+      // Ordinary app administrators cannot see private appointment data.
+      allow read: if appointmentOwner() || appointmentOperator();
+      allow create: if signedVerified() && validAppointment();
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt']) && request.resource.data.updatedAt==request.time
+        && ((appointmentOwner() && resource.data.status in ['requested','approved'] && request.resource.data.status=='cancelled')
+          || (appointmentOperator() && resource.data.status=='requested' && request.resource.data.status in ['approved','declined']));
+      allow delete: if appointmentOwner() && resource.data.status in ['cancelled','declined'];
+    }
     match /directoryConfig/tourism-v5 { allow get: if true; }
     match /directoryConfig/status {
       allow read: if true;

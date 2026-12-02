@@ -1,0 +1,12 @@
+{
+  "name": "smart-mirsarai-health-security-test",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@firebase/rules-unit-testing": "^4.0.1",
+    "firebase": "^11.10.0"
+  },
+  "scripts": {
+    "test": "node --test rules.test.mjs"
+  }
+}

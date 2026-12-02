@@ -3,6 +3,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'weather_preferences.dart';
 
 class NotificationSetting extends StatefulWidget {
   final SharedPreferences prefs;
@@ -26,14 +27,13 @@ class _NotificationSettingState extends State<NotificationSetting>{
         await messaging.subscribeToTopic('public_updates');
       }else{
         await messaging.unsubscribeFromTopic('public_updates');
-        await messaging.setAutoInitEnabled(false);
-        await messaging.deleteToken();
+        if(!anyWeatherEnabled(widget.prefs)){await messaging.setAutoInitEnabled(false);await messaging.deleteToken();}
       }
       await widget.prefs.setBool('publicNotifications',next);
       if(mounted)setState(()=>enabled=next);
     }catch(_){
       if(next){
-        try{await messaging.setAutoInitEnabled(false);await messaging.deleteToken();}catch(_){}
+        if(!anyWeatherEnabled(widget.prefs)){try{await messaging.setAutoInitEnabled(false);await messaging.deleteToken();}catch(_){}}
       }
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(t('নোটিফিকেশন সেটিংস পরিবর্তন হয়নি। সংযোগ ও ফোনের অনুমতি যাচাই করুন।','Notification setting was not changed. Check connection and device permissions.'))));
     }finally{if(mounted)setState(()=>busy=false);}
@@ -43,7 +43,7 @@ class _NotificationSettingState extends State<NotificationSetting>{
 StreamSubscription<RemoteMessage>? listenForPublicUpdates(SharedPreferences prefs,void Function(String) show){
   if(Firebase.apps.isEmpty)return null;
   return FirebaseMessaging.onMessage.listen((message){
-    if(prefs.getBool('publicNotifications')!=true)return;
+    if(message.data['type']=='weather'){final category=message.data['category'];if(!weatherCategories.containsKey(category)||prefs.getBool('wx_$category')!=true)return;}else if(prefs.getBool('publicNotifications')!=true)return;
     final title=message.notification?.title??'';
     final body=message.notification?.body??'';
     final text=[title,body].where((v)=>v.isNotEmpty).join(' — ');

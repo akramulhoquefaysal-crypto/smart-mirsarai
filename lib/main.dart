@@ -6,6 +6,11 @@ import 'account.dart';
 import 'onboarding.dart';
 import 'brand_logo.dart';
 import 'directory_page.dart';
+import 'healthcare_page.dart';
+import 'premium_theme.dart';
+import 'job_workspace.dart';
+import 'weather_page.dart';
+import 'weather_preferences.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -34,8 +39,8 @@ void main() async {
 }
 class Brand {
   static const name = 'Smart Mirsarai';
-  static const green = Color(0xFF063D30);
-  static const cream = Color(0xFFF7F7F2);
+  static const green = forest;
+  static const cream = ivory;
 }
 class Service {
   final String bn, en, description;
@@ -64,11 +69,7 @@ class _SmartAppState extends State<SmartApp> {
   late bool welcomed = widget.prefs.getBool('welcomed') ?? false;
   late bool dark = widget.prefs.getBool('dark') ?? false;
   late bool english = widget.prefs.getBool('english') ?? false;
-  ThemeData theme(Brightness b) {
-    final base=ThemeData(useMaterial3:true,colorScheme:ColorScheme.fromSeed(seedColor:Brand.green,brightness:b));
-    final fonts=english?base.textTheme.apply(fontFamily:'Manrope'):base.textTheme.apply(fontFamily:'HindSiliguri');
-    return base.copyWith(cardTheme:CardThemeData(elevation:0,margin:const EdgeInsets.only(bottom:12),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12),side:BorderSide(color:base.colorScheme.outlineVariant))),inputDecorationTheme:InputDecorationTheme(border:OutlineInputBorder(borderRadius:BorderRadius.circular(10)),contentPadding:const EdgeInsets.symmetric(horizontal:14,vertical:14)),filledButtonTheme:FilledButtonThemeData(style:FilledButton.styleFrom(minimumSize:const Size(0,46),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(10)))),scaffoldBackgroundColor:b==Brightness.light?Brand.cream:const Color(0xFF141C18),textTheme:fonts,appBarTheme:AppBarTheme(backgroundColor:b==Brightness.light?Brand.cream:const Color(0xFF141C18),elevation:0,scrolledUnderElevation:0),navigationBarTheme:NavigationBarThemeData(elevation:0,backgroundColor:b==Brightness.light?Brand.cream:const Color(0xFF141C18)));
-  }
+  ThemeData theme(Brightness b)=>premiumTheme(b,english);
   @override Widget build(BuildContext context)=>MaterialApp(
     title:Brand.name,debugShowCheckedModeBanner:false,
     localizationsDelegates:GlobalMaterialLocalizations.delegates,
@@ -90,16 +91,19 @@ class Home extends StatefulWidget {
   @override State<Home> createState()=>_HomeState();
 }
 class _HomeState extends State<Home> {
-  StreamSubscription<RemoteMessage>? notificationSubscription;
-  @override void initState(){super.initState();notificationSubscription=listenForPublicUpdates(widget.prefs,(message){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(message)));});}
-  @override void dispose(){notificationSubscription?.cancel();super.dispose();}
+  StreamSubscription<RemoteMessage>? notificationSubscription,weatherOpenSubscription;
+  bool alertRouteOpen=false;
+  void weather()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>WeatherPage(prefs:widget.prefs,english:widget.english)));
+  Future<void> openAlert(RemoteMessage message)async{if(!mounted||message.data['type']!='weather'||alertRouteOpen)return;alertRouteOpen=true;try{await Navigator.of(context).push(MaterialPageRoute(builder:(_)=>DisasterPage(english:widget.english,prefs:widget.prefs,alertId:message.data['alertId'])));}finally{alertRouteOpen=false;}}
+  @override void initState(){super.initState();notificationSubscription=listenForPublicUpdates(widget.prefs,(message){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(message)));});if(Firebase.apps.isNotEmpty){weatherOpenSubscription=FirebaseMessaging.onMessageOpenedApp.listen(openAlert);FirebaseMessaging.instance.getInitialMessage().then((m){if(m!=null&&mounted)WidgetsBinding.instance.addPostFrameCallback((_){if(mounted)openAlert(m);});}).catchError((_){ });}}
+  @override void dispose(){notificationSubscription?.cancel();weatherOpenSubscription?.cancel();super.dispose();}
   int tab=0;
   String query='';
   late Set<String> saved=(widget.prefs.getStringList('saved')??[]).toSet();
   String t(String bn,String en)=>widget.english?en:bn;
   void toggle(Service s){setState((){if(!saved.add(s.en))saved.remove(s.en);});widget.prefs.setStringList('saved',saved.toList());}
   void account()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>AccountPage(english:widget.english,categories:services.map((s)=>s.en).toList())));
-  void open(Service s)=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>DirectoryPage(category:s.en,title:t(s.bn,s.en),description:t(s.description,'Local directory information for '+s.en+'.'),index:services.indexOf(s)+1,english:widget.english,prefs:widget.prefs)));
+  void open(Service s)=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>s.en=='Healthcare'?HealthcarePage(english:widget.english,prefs:widget.prefs):DirectoryPage(category:s.en,title:t(s.bn,s.en),description:t(s.description,'Local directory information for '+s.en+'.'),index:services.indexOf(s)+1,english:widget.english,prefs:widget.prefs)));
   @override Widget build(BuildContext context){
     final cs=Theme.of(context).colorScheme;
     final visible=services.where((s)=>(tab!=1||saved.contains(s.en))&&(s.bn.contains(query)||s.en.toLowerCase().contains(query.toLowerCase()))).toList();
@@ -110,10 +114,12 @@ class _HomeState extends State<Home> {
         SwitchListTile(title:Text(t('ইংরেজি ভাষা','English')),value:widget.english,onChanged:(_)=>widget.onLanguage()),
         SwitchListTile(title:Text(t('ডার্ক মোড','Dark mode')),value:widget.dark,onChanged:(_)=>widget.onTheme()),
         NotificationSetting(prefs:widget.prefs,english:widget.english),
+        ListTile(leading:const Icon(Icons.notifications_outlined),title:Text(t('আবহাওয়া সতর্কতা সেটিংস','Weather alert settings')),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>WeatherPreferences(prefs:widget.prefs,english:widget.english)))),
         ListTile(leading:const Icon(Icons.privacy_tip_outlined),title:Text(t('গোপনীয়তা ও তথ্য','Privacy & information')),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Scaffold(appBar:AppBar(title:Text(t('গোপনীয়তা','Privacy'))),body:ListView(padding:const EdgeInsets.all(24),children:[
           Text(t('সাধারণ তথ্য দেখতে অ্যাকাউন্ট লাগে না। ভাষা, থিম ও সংরক্ষিত সেবা ফোনে থাকে। ঐচ্ছিক নোটিফিকেশন চালু করলে Firebase Cloud Messaging ডিভাইসের একটি নিবন্ধন টোকেন ব্যবহার করে। ব্যক্তিগত রক্তদাতা বা রোগীর তথ্য প্রকাশ করা হয় না। তথ্যসূত্রের বর্তমান অবস্থা যাচাই করুন।','No account is required to browse. Language, theme and saved categories are stored on your device. Optional notifications use a Firebase Cloud Messaging registration token. Private donor or patient data is not published. Confirm current information with its source.'))
         ]))))),
-        const ListTile(title:Text('Smart Mirsarai'),subtitle:Text('1.4.0 • Preview')),
+        const ListTile(title:Text('Smart Mirsarai'),subtitle:Text('1.7.0 • Preview')),
+        ListTile(leading:const Icon(Icons.work_history_outlined),title:Text(t('আমার চাকরি ও আবেদন','My jobs & applications')),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>JobWorkspacePage(prefs:widget.prefs,english:widget.english)))),
         ListTile(leading:const Icon(Icons.person_outline),title:Text(t('লগইন ও অ্যাডমিন প্যানেল','Login & admin dashboard')),onTap:account),
         ListTile(title:Text(t('Firebase সংযোগ','Firebase connection')),subtitle:Text(Firebase.apps.isEmpty?t('কনফিগারেশন অনুপলব্ধ','Configuration unavailable'):t('প্রাথমিক সংযোগ তৈরি হয়েছে','Initialized (live access not yet verified)')))
       ]):CustomScrollView(slivers:[
@@ -128,6 +134,10 @@ class _HomeState extends State<Home> {
               const SizedBox(height:8),Text(t('প্রয়োজনীয় তথ্য ও সেবা, এক জায়গায়।','Essential services and information in one place.'),style:const TextStyle(color:Color(0xFFD4E8DE)))
             ])),
             const SizedBox(height:20),
+            Entrance(child:Card(child:InkWell(borderRadius:BorderRadius.circular(16),onTap:weather,child:Padding(padding:const EdgeInsets.all(16),child:Row(children:[Container(width:48,height:48,decoration:BoxDecoration(color:cs.primaryContainer,borderRadius:BorderRadius.circular(12)),child:Icon(Icons.cloud_outlined,color:cs.onPrimaryContainer,size:28)),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(t('আবহাওয়া ও দুর্যোগ সতর্কতা','Weather & disaster alerts'),style:Theme.of(context).textTheme.titleMedium),Text(t('২৪ ঘণ্টা ও ৭ দিনের পূর্বাভাস • ভূমিকম্পের তথ্য','24-hour & 7-day forecast · earthquake information'),style:Theme.of(context).textTheme.bodySmall)])),Icon(Icons.chevron_right,color:cs.primary)]))))),
+            const SizedBox(height:12),Text(t('দ্রুত সেবা','Quick access'),style:Theme.of(context).textTheme.titleLarge),const SizedBox(height:12),
+            Wrap(spacing:8,runSpacing:8,children:[for(final i in [8,0,5,4,9]) ActionChip(avatar:Icon(services[i].icon,size:19),label:Text(t(services[i].bn,services[i].en)),onPressed:()=>open(services[i]))]),
+            const SizedBox(height:16),
           ],
           TextField(key:ValueKey(tab),onChanged:(v)=>setState(()=>query=v),decoration:InputDecoration(hintText:t('সেবা খুঁজুন','Search services'),prefixIcon:const Icon(Icons.search),filled:false,border:OutlineInputBorder(borderRadius:BorderRadius.circular(8),borderSide:BorderSide(color:cs.outlineVariant)))),
           const SizedBox(height:22),
@@ -136,20 +146,16 @@ class _HomeState extends State<Home> {
         ])),
         SliverPadding(padding:const EdgeInsets.fromLTRB(24,0,24,24),sliver:SliverList(delegate:SliverChildBuilderDelegate((context,i){
           final service=visible[i];
-          return Column(children:[
-            const Divider(height:1),
-            InkWell(onTap:()=>open(service),child:Padding(padding:const EdgeInsets.symmetric(vertical:14),child:Row(children:[
-              SizedBox(width:30,child:Text((services.indexOf(service)+1).toString().padLeft(2,'0'),style:TextStyle(fontFamily:'Manrope',fontSize:12,fontWeight:FontWeight.w700,color:cs.primary))),
-              Icon(service.icon,size:24,color:cs.primary),
-              const SizedBox(width:14),
-              Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                Text(t(service.bn,service.en),style:(widget.english?const TextStyle(fontFamily:'Manrope'):const TextStyle(fontFamily:'HindSiliguri')).copyWith(fontSize:20,fontWeight:FontWeight.w600)),
-                Text(t(service.en,service.bn),style:Theme.of(context).textTheme.bodySmall?.copyWith(color:cs.onSurfaceVariant))
-              ])),
-              IconButton(tooltip:t('সংরক্ষণ','Save'),onPressed:()=>toggle(service),icon:Icon(saved.contains(service.en)?Icons.bookmark:Icons.bookmark_border,size:20)),
-              Icon(Icons.chevron_right,size:20,color:cs.primary)
-            ]))),
-          ]);
+          return Entrance(child:Card(child:InkWell(borderRadius:BorderRadius.circular(16),onTap:()=>open(service),child:Padding(padding:const EdgeInsets.symmetric(horizontal:14,vertical:14),child:Row(children:[
+            Container(width:48,height:48,decoration:BoxDecoration(color:cs.primaryContainer,borderRadius:BorderRadius.circular(12)),child:Icon(service.icon,size:24,color:cs.onPrimaryContainer)),
+            const SizedBox(width:12),
+            Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+              Text(t(service.bn,service.en),style:Theme.of(context).textTheme.titleMedium),
+              Text(t(service.description,service.bn),style:Theme.of(context).textTheme.bodySmall,maxLines:2,overflow:TextOverflow.ellipsis)
+            ])),
+            IconButton(tooltip:t('সংরক্ষণ','Save'),onPressed:()=>toggle(service),icon:Icon(saved.contains(service.en)?Icons.bookmark:Icons.bookmark_border,size:20)),
+            Icon(Icons.chevron_right,size:20,color:cs.primary)
+          ])))));
         },childCount:visible.length)))
 
       ])),

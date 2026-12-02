@@ -1,10 +1,10 @@
-name: Android prototype APK
+name: Android 1.7 healthcare release verification
 on:
   workflow_dispatch:
   pull_request:
     branches: [main]
   push:
-    branches: [main]
+    branches: [main, healthcare-v1-7]
     paths:
       - 'lib/**'
       - 'pubspec.yaml'
@@ -12,14 +12,33 @@ on:
       - 'data/**'
       - 'test/**'
       - 'scripts/**'
+      - 'weather-functions/**'
+      - 'firebase.json'
       - 'firestore.rules'
       - '.github/workflows/build.yml'
 permissions:
   contents: read
 jobs:
-  build:
+  healthcare-security:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated security test dependencies
+        run: npm install --prefix scripts/health-security
+      - name: Firestore emulator healthcare security tests (no production data)
+        run: npx --yes firebase-tools emulators:exec --only firestore --project demo-smart-mirsarai 'npm test --prefix scripts/health-security'
+  build:
+    needs: healthcare-security
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -29,6 +48,14 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Weather backend logic tests
+        run: node --test weather-functions/logic.test.mjs
+      - name: Live weather API contract diagnostic (read only)
+        continue-on-error: true
+        run: node weather-functions/live-smoke.mjs
       - name: Generate Android scaffold
         env:
           FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
@@ -42,6 +69,7 @@ jobs:
           s = p.read_text().replace('<application', '<uses-permission android:name="android.permission.INTERNET" />\n    <application', 1).replace('android:label="app"', 'android:label="Smart Mirsarai"')
           s = s.replace('<application', '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application', 1)
           s = s.replace('<activity', '<meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />\n        <activity', 1)
+          s = s.replace('<application', '<application android:allowBackup="false" android:fullBackupContent="false"', 1)
           p.write_text(s)
           key = os.environ.get('FIREBASE_API_KEY','')
           if not key:
@@ -70,6 +98,14 @@ jobs:
               p=res/('mipmap-'+density)
               p.mkdir(parents=True,exist_ok=True)
               canvas.resize((size,size),Image.Resampling.LANCZOS).save(p/'ic_launcher.png')
+          adaptive=res/'mipmap-anydpi-v26'
+          adaptive.mkdir(exist_ok=True)
+          fg=res/'drawable'
+          fg.mkdir(exist_ok=True)
+          icon=Image.new('RGBA',(432,432),(0,0,0,0))
+          icon.alpha_composite(canvas.resize((264,264),Image.Resampling.LANCZOS).convert('RGBA'),(84,84))
+          icon.save(fg/'smart_adaptive_foreground.png')
+          (adaptive/'ic_launcher.xml').write_text('<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/smart_splash_background"/><foreground android:drawable="@drawable/smart_adaptive_foreground"/></adaptive-icon>')
           p=res/'drawable-nodpi'
           p.mkdir(exist_ok=True)
           canvas.resize((288,288),Image.Resampling.LANCZOS).save(p/'smart_splash.png')
@@ -115,3 +151,30 @@ jobs:
         with:
           name: Smart-Mirsarai-arm32
           path: build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
+      - name: Build Android App Bundle (test signing)
+        env:
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+        run: flutter build appbundle --release --dart-define=FIREBASE_API_KEY="$FIREBASE_API_KEY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Smart-Mirsarai-appbundle
+          path: build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+      - name: Package reproducible Android Studio source
+        run: |
+          mkdir -p /tmp/smart-mirsarai-source
+          git archive HEAD | tar -x -C /tmp/smart-mirsarai-source
+          cp -r android /tmp/smart-mirsarai-source/
+          cp -r assets/fonts /tmp/smart-mirsarai-source/assets/
+          cp -r assets/tourism /tmp/smart-mirsarai-source/assets/
+          cp pubspec.lock /tmp/smart-mirsarai-source/
+          rm -f /tmp/smart-mirsarai-source/android/app/src/main/res/values/firebase_config.xml /tmp/smart-mirsarai-source/android/local.properties
+          rm -rf /tmp/smart-mirsarai-source/android/.gradle /tmp/smart-mirsarai-source/android/app/build /tmp/smart-mirsarai-source/android/.kotlin
+          find /tmp/smart-mirsarai-source/android -name '*.jks' -delete
+          find /tmp/smart-mirsarai-source/android -name '*.keystore' -delete
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Smart-Mirsarai-Android-Studio-source
+          path: /tmp/smart-mirsarai-source
+          include-hidden-files: true
+          if-no-files-found: error
