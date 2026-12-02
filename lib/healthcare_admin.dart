@@ -37,7 +37,7 @@ class _HealthcareAdminPageState extends State<HealthcareAdminPage>{
     CheckboxListTile(title:const Text('I reviewed sources and verified every marked field'),value:reviewed,onChanged:(v)=>local(()=>reviewed=v==true)),
   ]))),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancel')),FilledButton(onPressed:(){
    if(!form.currentState!.validate()||!reviewed||published&&verification=='Pending')return;
-   final a=double.tryParse(lat.text),b=double.tryParse(lon.text);if((a==null)!=(b==null)||a!=null&&(a<22.55||a>23.05||b!<91.2||b>91.85))return;
+   final a=double.tryParse(lat.text),b=double.tryParse(lon.text);if((a==null)!=(b==null)||a!=null&&(b==null||a<22.55||a>23.05||b<91.2||b>91.85))return;
    final rid=controls['registryId']!.text.trim(),name=normalizedHealthName(controls['titleEn']!.text),address=controls['locationEn']!.text.trim().toLowerCase();
    if(existing.any((x)=>x.id!=doc?.id&&((rid.isNotEmpty&&hv(x.data(),'registryId')==rid)||(normalizedHealthName(hv(x.data(),'titleEn'))==name&&hv(x.data(),'locationEn').toLowerCase()==address)))){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Possible duplicate: edit the existing record.')));return;}
    final row=<String,dynamic>{'category':'Healthcare','kind':kind,'verification':verification,'published':published,'phoneVerified':phoneVerified,'emergencyPhoneVerified':emergencyVerified,'ambulanceListed':ambulance,'alsoKinds':otherKinds.where((k)=>k!=kind).toList(),'latitude':a,'longitude':b,'expiresAt':original['expiresAt'],'appointmentEnabled':original['appointmentEnabled']==true,'appointmentProviderId':original['appointmentProviderId']??'',for(final k in fields)k:controls[k]!.text.trim()};
