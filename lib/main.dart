@@ -93,7 +93,7 @@ class _HomeState extends State<Home> {
   StreamSubscription<RemoteMessage>? notificationSubscription,weatherOpenSubscription;
   bool alertRouteOpen=false;
   void weather()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>WeatherPage(prefs:widget.prefs,english:widget.english)));
-  Future<void> openAlert(RemoteMessage message)async{if(!mounted||message.data['type']!='weather'||alertRouteOpen)return;alertRouteOpen=true;try{await Navigator.of(context).push(MaterialPageRoute(builder:(_)=>DisasterPage(english:widget.english)));}finally{alertRouteOpen=false;}}
+  Future<void> openAlert(RemoteMessage message)async{if(!mounted||message.data['type']!='weather'||alertRouteOpen)return;alertRouteOpen=true;try{await Navigator.of(context).push(MaterialPageRoute(builder:(_)=>DisasterPage(english:widget.english,prefs:widget.prefs,alertId:message.data['alertId'])));}finally{alertRouteOpen=false;}}
   @override void initState(){super.initState();notificationSubscription=listenForPublicUpdates(widget.prefs,(message){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(message)));});if(Firebase.apps.isNotEmpty){weatherOpenSubscription=FirebaseMessaging.onMessageOpenedApp.listen(openAlert);FirebaseMessaging.instance.getInitialMessage().then((m){if(m!=null&&mounted)WidgetsBinding.instance.addPostFrameCallback((_){if(mounted)openAlert(m);});}).catchError((_){ });}}
   @override void dispose(){notificationSubscription?.cancel();weatherOpenSubscription?.cancel();super.dispose();}
   int tab=0;
