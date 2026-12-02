@@ -24,6 +24,8 @@ flutter:
   assets:
     - assets/logo.svg
     - assets/tourism/
+    - assets/fonts/HindSiliguri-OFL.txt
+    - assets/fonts/Manrope-OFL.txt
     - data/mirsarai-seed.json
   fonts:
     - family: HindSiliguri
