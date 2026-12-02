@@ -12,7 +12,7 @@ class AdminPage extends StatefulWidget {
 }
 class _AdminPageState extends State<AdminPage> {
   final email=TextEditingController(), password=TextEditingController();
-  bool busy=false;
+  bool busy=false,donorOnly=false;
   String error='';
   @override void dispose(){email.dispose();password.dispose();super.dispose();}
   Future<void> login() async {
@@ -83,6 +83,12 @@ class _AdminPageState extends State<AdminPage> {
       else {await doc.reference.update({...result,'updatedAt':FieldValue.serverTimestamp()});}
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Save failed. Verify admin permissions.')));}
   }
+  Future<void> publishDonor(DocumentSnapshot<Map<String,dynamic>> doc) async {
+    final data=doc.data();if(data==null||data['category']!='Blood donation'||data['adultConfirmed']!=true||data['donorConsent']!=true)return;
+    final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Publish reviewed donor?'),content:const Text('Confirm adult status, approved contact, blood group and village. This contact will be publicly visible.'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Publish'))]));
+    if(ok!=true||!mounted)return;
+    try{await FirebaseFirestore.instance.runTransaction((tx) async {final fresh=await tx.get(doc.reference);if(fresh.data()?['updatedAt']!=data['updatedAt'])throw StateError('Record changed');tx.update(doc.reference,{'published':true,'updatedAt':FieldValue.serverTimestamp()});});if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Donor published.')));}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Publish failed. Check record and permissions.')));}
+  }
   Future<void> remove(DocumentSnapshot<Map<String,dynamic>> doc) async {
     final confirmed=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Delete listing?'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Delete'))]));
     if(confirmed!=true)return;
@@ -102,12 +108,13 @@ class _AdminPageState extends State<AdminPage> {
       if(token.data?.claims?['admin']!=true)return Center(child:Column(mainAxisSize:MainAxisSize.min,children:[const Text('Administrator permission required.'),TextButton(onPressed:()=>FirebaseAuth.instance.signOut(),child:const Text('Sign out'))]));
       return Column(children:[
         Padding(padding:const EdgeInsets.all(16),child:Wrap(spacing:12,children:[FilledButton.icon(onPressed:()=>edit(),icon:const Icon(Icons.add),label:const Text('New listing')),OutlinedButton(onPressed:busy?null:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const DonorImportPage())),child:const Text('Import donors')),OutlinedButton(onPressed:busy?null:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const DonorReviewPage())),child:const Text('Review donor registrations')),OutlinedButton(onPressed:busy?null:importStarter,child:const Text('Initialize starter directory')),TextButton(onPressed:()=>FirebaseAuth.instance.signOut(),child:const Text('Sign out'))])),
+        SwitchListTile(title:const Text('Show donor drafts only'),value:donorOnly,onChanged:(v)=>setState(()=>donorOnly=v)),
         Expanded(child:StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(stream:FirebaseFirestore.instance.collection('listings').snapshots(),builder:(context,list){
           if(list.hasError)return const Center(child:Text('Cannot read listings. Verify security rules.'));
           if(!list.hasData)return const Center(child:CircularProgressIndicator());
-          final docs=list.data!.docs;
+          final docs=list.data!.docs.where((d)=>!donorOnly||(d.data()['category']=='Blood donation'&&d.data()['published']!=true)).toList();
           if(docs.isEmpty)return const Center(child:Text('No listings yet.'));
-          return ListView.builder(itemCount:docs.length,itemBuilder:(context,i){final d=docs[i];return ListTile(title:Text((d.data()['titleBn']??'').toString()),subtitle:Text('${d.data()['category']} · ${d.data()['published']==true?'Published':'Draft'}'),onTap:()=>edit(d),trailing:IconButton(icon:const Icon(Icons.delete_outline),onPressed:()=>remove(d)));});
+          return ListView.builder(itemCount:docs.length,itemBuilder:(context,i){final d=docs[i];return ListTile(title:Text((d.data()['titleBn']??'').toString()),subtitle:Text('${d.data()['category']} · ${d.data()['published']==true?'Published':'Draft'}'),onTap:()=>edit(d),trailing:d.data()['category']=='Blood donation'&&d.data()['published']!=true&&d.data()['adultConfirmed']==true&&d.data()['donorConsent']==true?TextButton(onPressed:()=>publishDonor(d),child:const Text('Publish')):IconButton(icon:const Icon(Icons.delete_outline),onPressed:()=>remove(d)));});
         }))
       ]);
     });
