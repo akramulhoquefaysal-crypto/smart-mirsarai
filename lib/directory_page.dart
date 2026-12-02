@@ -16,7 +16,7 @@ class DirectoryPage extends StatefulWidget {
 }
 class _DirectoryPageState extends State<DirectoryPage> {
   String query='', filter='';
-  final groups=<String,String>{'Administration':'প্রশাসন','Store & supply chain':'স্টোর ও সাপ্লাই চেইন','Production':'উৎপাদন','Engineering':'ইঞ্জিনিয়ারিং','HR':'মানবসম্পদ','Accounts':'হিসাব','School':'স্কুল','College':'কলেজ','School & college':'স্কুল ও কলেজ','Primary':'প্রাথমিক','Madrasa':'মাদ্রাসা','Lake & park':'লেক ও পার্ক'};
+  final groups=<String,String>{'Administration':'প্রশাসন','Store & supply chain':'স্টোর ও সাপ্লাই চেইন','Quality control':'মান নিয়ন্ত্রণ','Production':'উৎপাদন','Engineering':'ইঞ্জিনিয়ারিং','HR':'মানবসম্পদ','Accounts':'হিসাব','School':'স্কুল','College':'কলেজ','School & college':'স্কুল ও কলেজ','Primary':'প্রাথমিক','Madrasa':'মাদ্রাসা','Lake & park':'লেক ও পার্ক'};
   String groupName(String key)=>widget.english?key:(groups[key]??key);
   String group(Map<String,dynamic> row)=>(widget.category=='Blood donation'?row['bloodGroup']:row['subcategory'])?.toString()??'';
   late final bool connected=Firebase.apps.isNotEmpty;
@@ -76,7 +76,7 @@ class _DirectoryPageState extends State<DirectoryPage> {
   Widget render(List<Map<String,dynamic>> rows,String notice){
     final q=query.trim().toLowerCase();
     final available=rows.where(DirectoryData.visible).where(donorAllowed).toList();
-    final options=<String>{if(widget.category=='Jobs')...['Administration','Production','Engineering','HR','Accounts','Store & supply chain'],if(widget.category=='Education')...['School','College','School & college','Primary','Madrasa'],if(widget.category=='Blood donation')...['A+','A-','B+','B-','AB+','AB-','O+','O-'],...available.map(group).where((g)=>g.isNotEmpty)}.toList();
+    final options=<String>{if(widget.category=='Jobs')...['Administration','Production','Engineering','HR','Accounts','Store & supply chain','Quality control'],if(widget.category=='Education')...['School','College','School & college','Primary','Madrasa'],if(widget.category=='Blood donation')...['A+','A-','B+','B-','AB+','AB-','O+','O-'],...available.map(group).where((g)=>g.isNotEmpty)}.toList();
     final filtered=available.where((r)=>(filter.isEmpty||group(r)==filter)&&(q.isEmpty||['titleBn','titleEn','descriptionBn','descriptionEn','eiin','schoolCode','locationBn','locationEn','company','bloodGroup','subcategory'].any((k)=>(r[k]??'').toString().toLowerCase().contains(q)))).toList();
     return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       if(notice.isNotEmpty)Padding(padding:const EdgeInsets.only(bottom:16),child:Text(notice,style:Theme.of(context).textTheme.bodySmall)),
