@@ -6,6 +6,7 @@ import 'account.dart';
 import 'onboarding.dart';
 import 'brand_logo.dart';
 import 'directory_page.dart';
+import 'healthcare_page.dart';
 import 'premium_theme.dart';
 import 'job_workspace.dart';
 import 'weather_page.dart';
@@ -102,7 +103,7 @@ class _HomeState extends State<Home> {
   String t(String bn,String en)=>widget.english?en:bn;
   void toggle(Service s){setState((){if(!saved.add(s.en))saved.remove(s.en);});widget.prefs.setStringList('saved',saved.toList());}
   void account()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>AccountPage(english:widget.english,categories:services.map((s)=>s.en).toList())));
-  void open(Service s)=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>DirectoryPage(category:s.en,title:t(s.bn,s.en),description:t(s.description,'Local directory information for '+s.en+'.'),index:services.indexOf(s)+1,english:widget.english,prefs:widget.prefs)));
+  void open(Service s)=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>s.en=='Healthcare'?HealthcarePage(english:widget.english,prefs:widget.prefs):DirectoryPage(category:s.en,title:t(s.bn,s.en),description:t(s.description,'Local directory information for '+s.en+'.'),index:services.indexOf(s)+1,english:widget.english,prefs:widget.prefs)));
   @override Widget build(BuildContext context){
     final cs=Theme.of(context).colorScheme;
     final visible=services.where((s)=>(tab!=1||saved.contains(s.en))&&(s.bn.contains(query)||s.en.toLowerCase().contains(query.toLowerCase()))).toList();
@@ -117,7 +118,7 @@ class _HomeState extends State<Home> {
         ListTile(leading:const Icon(Icons.privacy_tip_outlined),title:Text(t('গোপনীয়তা ও তথ্য','Privacy & information')),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Scaffold(appBar:AppBar(title:Text(t('গোপনীয়তা','Privacy'))),body:ListView(padding:const EdgeInsets.all(24),children:[
           Text(t('সাধারণ তথ্য দেখতে অ্যাকাউন্ট লাগে না। ভাষা, থিম ও সংরক্ষিত সেবা ফোনে থাকে। ঐচ্ছিক নোটিফিকেশন চালু করলে Firebase Cloud Messaging ডিভাইসের একটি নিবন্ধন টোকেন ব্যবহার করে। ব্যক্তিগত রক্তদাতা বা রোগীর তথ্য প্রকাশ করা হয় না। তথ্যসূত্রের বর্তমান অবস্থা যাচাই করুন।','No account is required to browse. Language, theme and saved categories are stored on your device. Optional notifications use a Firebase Cloud Messaging registration token. Private donor or patient data is not published. Confirm current information with its source.'))
         ]))))),
-        const ListTile(title:Text('Smart Mirsarai'),subtitle:Text('1.6.0 • Preview')),
+        const ListTile(title:Text('Smart Mirsarai'),subtitle:Text('1.7.0 • Preview')),
         ListTile(leading:const Icon(Icons.work_history_outlined),title:Text(t('আমার চাকরি ও আবেদন','My jobs & applications')),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>JobWorkspacePage(prefs:widget.prefs,english:widget.english)))),
         ListTile(leading:const Icon(Icons.person_outline),title:Text(t('লগইন ও অ্যাডমিন প্যানেল','Login & admin dashboard')),onTap:account),
         ListTile(title:Text(t('Firebase সংযোগ','Firebase connection')),subtitle:Text(Firebase.apps.isEmpty?t('কনফিগারেশন অনুপলব্ধ','Configuration unavailable'):t('প্রাথমিক সংযোগ তৈরি হয়েছে','Initialized (live access not yet verified)')))
