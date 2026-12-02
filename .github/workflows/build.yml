@@ -1,10 +1,10 @@
-name: Android 1.7 healthcare verification
+name: Android 1.7 healthcare release verification
 on:
   workflow_dispatch:
   pull_request:
     branches: [main]
   push:
-    branches: [main]
+    branches: [main, healthcare-v1-7]
     paths:
       - 'lib/**'
       - 'pubspec.yaml'
