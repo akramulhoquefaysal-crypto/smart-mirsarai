@@ -43,6 +43,7 @@ service cloud.firestore {
     // Self-submitted profiles are private until an authorized administrator approves.
     function validDonor() {
       let d = request.resource.data;
+      let areas = {'Karerhat':'করেরহাট','Hinguli':'হিঙ্গুলী','Jorarganj':'জোরারগঞ্জ','Dhum':'ধুম','Osmanpur':'ওসমানপুর','Ichakhali':'ইছাখালী','Katachhara':'কাটাছরা','Durgapur':'দুর্গাপুর','Mirsarai':'মীরসরাই','Mithanala':'মিঠানালা','Maghadia':'মঘাদিয়া','Khaiyachara':'খৈয়াছড়া','Mayani':'মায়ানী','Haithkandi':'হাইতকান্দি','Wahedpur':'ওয়াহেদপুর','Saherkhali':'সাহেরখালী','Baraiyarhat municipality':'বারইয়ারহাট পৌরসভা','Mirsarai municipality':'মীরসরাই পৌরসভা','Other Chattogram':'চট্টগ্রামের অন্যান্য এলাকা'};
       return d.keys().hasOnly(['category','titleBn','titleEn','phone','bloodGroup','area','locationBn','locationEn','adultConfirmed','donorConsent','published','updatedAt'])
         && d.category == 'Blood donation'
         && d.titleBn is string && d.titleBn.size() > 0 && d.titleBn.size() <= 80
@@ -51,7 +52,7 @@ service cloud.firestore {
         && d.bloodGroup in ['A+','A-','B+','B-','AB+','AB-','O+','O-']
         && d.area in ['Karerhat','Hinguli','Jorarganj','Dhum','Osmanpur','Ichakhali','Katachhara','Durgapur','Mirsarai','Mithanala','Maghadia','Khaiyachara','Mayani','Haithkandi','Wahedpur','Saherkhali','Baraiyarhat municipality','Mirsarai municipality','Other Chattogram']
         && d.locationEn == d.area + ', Chattogram'
-        && d.locationBn is string && d.locationBn.size() <= 80
+        && d.locationBn == areas[d.area] + ', চট্টগ্রাম'
         && d.adultConfirmed == true && d.donorConsent == true
         && d.published is bool && d.updatedAt == request.time;
     }
