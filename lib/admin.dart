@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'directory.dart';
 import 'donor_import.dart';
+import 'donor_registration.dart';
 
 class AdminPage extends StatefulWidget {
   final List<String> categories;
@@ -96,7 +97,7 @@ class _AdminPageState extends State<AdminPage> {
       if(token.connectionState==ConnectionState.waiting)return const Center(child:CircularProgressIndicator());
       if(token.data?.claims?['admin']!=true)return Center(child:Column(mainAxisSize:MainAxisSize.min,children:[const Text('Administrator permission required.'),TextButton(onPressed:()=>FirebaseAuth.instance.signOut(),child:const Text('Sign out'))]));
       return Column(children:[
-        Padding(padding:const EdgeInsets.all(16),child:Wrap(spacing:12,children:[FilledButton.icon(onPressed:()=>edit(),icon:const Icon(Icons.add),label:const Text('New listing')),OutlinedButton(onPressed:busy?null:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const DonorImportPage())),child:const Text('Import donors')),OutlinedButton(onPressed:busy?null:importStarter,child:const Text('Initialize starter directory')),TextButton(onPressed:()=>FirebaseAuth.instance.signOut(),child:const Text('Sign out'))])),
+        Padding(padding:const EdgeInsets.all(16),child:Wrap(spacing:12,children:[FilledButton.icon(onPressed:()=>edit(),icon:const Icon(Icons.add),label:const Text('New listing')),OutlinedButton(onPressed:busy?null:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const DonorImportPage())),child:const Text('Import donors')),OutlinedButton(onPressed:busy?null:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const DonorReviewPage())),child:const Text('Review donor registrations')),OutlinedButton(onPressed:busy?null:importStarter,child:const Text('Initialize starter directory')),TextButton(onPressed:()=>FirebaseAuth.instance.signOut(),child:const Text('Sign out'))])),
         Expanded(child:StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(stream:FirebaseFirestore.instance.collection('listings').snapshots(),builder:(context,list){
           if(list.hasError)return const Center(child:Text('Cannot read listings. Verify security rules.'));
           if(!list.hasData)return const Center(child:CircularProgressIndicator());
